@@ -58,12 +58,9 @@ Features so far:
   - **Today**: today's lowest price and its % of the market value.
   - **Vendor Buy**: vendor buy price, learned when you open a merchant window
     ("limited" if the merchant's stock is limited).
-  - **Disenchant**: expected disenchant value, from the outcome chances and the
-    dusts', essences' and shards' prices.
-  - **Disenchants into**: the possible outcomes with chances and amounts.
   - `/fah tooltip` lists the lines with their on/off state; `/fah tooltip <line>`
     toggles one (`sell price` for the Vendor relabel, `market`, `daily`,
-    `vendor buy`, `disenchant value`, `disenchant distribution`).
+    `vendor buy`).
 
 - **% of market value in Blizzard's lists**: each price in the auction house lists also
   shows its percentage of the item's market value (price history), colored as in aux:
@@ -107,12 +104,11 @@ Features so far:
       selling at least every two days, with at least medium data confidence (see the
       Market tab's Data row); ranked by expected profit per day.
     - **Vendor**: listed below what a vendor pays.
-    - **Disenchant**: gear listed below its expected disenchant value.
     - **Sell from bags**: your items with a price just under the lowest listing (or the
       market value), expected proceeds, and whether the market is high or rising.
   - **Deals tab**: a "Deals" tab after Blizzard's Buy/Sell/Auctions tabs. A market summary
     (items tracked, listed, with sales data, time of the last full scan) shows in the
-    window's bottom bar, and the panel shows the suggestions as a list: pick Resale, Vendor, Disenchant or Sell from
+    window's bottom bar, and the panel shows the suggestions as a list: pick Resale, Vendor or Sell from
     bags with the tabs above the list (styled and placed like Blizzard's Auctions/Bids tabs); hover a row for the item tooltip, click it to open the item in Blizzard's buy view
     (Sell from bags rows open Blizzard's sell view with the item in it). All suggestions are in one scrolling list
     with a scroll bar, like Blizzard's Buy list (mouse wheel or drag the bar). It refreshes
@@ -131,7 +127,7 @@ Features so far:
       taint: it isn't added to Blizzard's tab list. With Auctionator installed, it's
       created through LibAHTab so the tabs line up.
   - `/fah strategy` prints the top 5 of each in chat; `/fah strategy
-    resale|vendor|disenchant|sell` one kind.
+    resale|vendor|sell` one kind.
 - **Market tab**: a "Market" tab after Deals, laid out like Blizzard's Sell view (its
   panels, backgrounds and borders sit exactly on the Sell view's). Search for an item
   with the search box, which is where the Buy view has its own (the only way to pick
@@ -201,7 +197,6 @@ Features so far:
       and the expected deposit loss.
     - Vendor: what a vendor pays for it (a floor) and sells it for (a ceiling; learned
       at merchants).
-    - Disenchant: the expected value of the materials, for disenchantable gear.
   - **Ledger tab**: a "Ledger" tab after Market, built like the Deals list, with your
     own results (for all your characters on the realm and faction; kept 90 days):
     - Sales: sold for (after the 5% cut), cost and profit. The cost is first in, first

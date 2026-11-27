@@ -10,8 +10,6 @@ local _, ns = ...
 --               day, capped by the quantity listed); slow movers and items with
 --               low data confidence (Market.Confidence) are skipped.
 --   vendor      Items listed below what a vendor pays for them.
---   disenchant  Gear listed below its expected disenchant value (materials
---               sold on the auction house, minus the 5% cut).
 --   sell        Items in your bags: suggested price just under the current
 --               lowest listing (or the market value if none), expected proceeds
 --               after the cut, and whether the market is high or rising.
@@ -89,30 +87,6 @@ function Strategy.Vendor()
     return out
 end
 
--- { key, itemID, buy, disenchant, profit, roi }
-function Strategy.Disenchant()
-    local out = {}
-    for _, key in ipairs(ns.Market.Keys()) do
-        local s = ns.Market.Stats(key)
-        if s.listed and s.price then
-            local itemID = ItemID(key)
-            local _, _, quality, itemLevel, _, _, _, _, equipLoc = GetItemInfo(itemID)
-            local value = equipLoc and ns.Disenchant.Value(equipLoc, quality, itemLevel, itemID)
-            if value then
-                local profit = Net(value) - s.price
-                if profit > 0 then
-                    out[#out + 1] = {
-                        key = key, itemID = itemID, buy = s.price, disenchant = value,
-                        profit = profit, roi = profit / s.price, confidence = ns.Market.Confidence(s),
-                    }
-                end
-            end
-        end
-    end
-    table.sort(out, function(a, b) return a.profit > b.profit end)
-    return out
-end
-
 -- Your auctionable bag items: { key, itemID, count, link, bag, slot }
 -- (bag/slot: where the first stack is, for opening the sell view)
 local function BagItems()
@@ -183,7 +157,7 @@ function Strategy.Sell()
 end
 
 ------------------------------------------------------------------------
--- /fah strategy [resale|vendor|disenchant|sell]
+-- /fah strategy [resale|vendor|sell]
 ------------------------------------------------------------------------
 
 local SHOW = 5
@@ -205,10 +179,6 @@ local LINES = {
         return ("%s: buy %s, vendor pays %s, +%s each, %d listed"):format(Name(r.itemID),
             ns.FormatMoney(r.buy), ns.FormatMoney(r.vendor), ns.FormatMoney(r.profit), r.quantity or 0)
     end,
-    disenchant = function(r)
-        return ("%s: buy %s, disenchant %s, +%s (%s)"):format(Name(r.itemID),
-            ns.FormatMoney(r.buy), ns.FormatMoney(r.disenchant), ns.FormatMoney(r.profit), Pct(r.roi))
-    end,
     sell = function(r)
         local note = (r.high and " high" or "") .. (r.rising and " rising" or "")
         return ("%s x%d: post at %s, ~%s after cut%s"):format(Name(r.itemID, r.link), r.count,
@@ -219,11 +189,10 @@ local LINES = {
 local SOURCES = {
     { "resale", "Resale", Strategy.Resale },
     { "vendor", "Vendor", Strategy.Vendor },
-    { "disenchant", "Disenchant", Strategy.Disenchant },
     { "sell", "Sell from bags", Strategy.Sell },
 }
 
-ns:RegisterCommand("strategy", "[resale|vendor|disenchant|sell] - top suggestions", function(args)
+ns:RegisterCommand("strategy", "[resale|vendor|sell] - top suggestions", function(args)
     args = args:lower()
     local any = false
     for _, source in ipairs(SOURCES) do
@@ -237,6 +206,6 @@ ns:RegisterCommand("strategy", "[resale|vendor|disenchant|sell] - top suggestion
         end
     end
     if not any then
-        ns:Print("Usage: /fah strategy [resale|vendor|disenchant|sell]")
+        ns:Print("Usage: /fah strategy [resale|vendor|sell]")
     end
 end)

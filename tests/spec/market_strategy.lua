@@ -20,7 +20,6 @@ local ITEMS = {
   [100] = { "Cloth", "|Hitem:100::|h[Cloth]|h", 1, 5, 0, "", "", 20, "", 0, 5 },
   [200] = { "Junk Sword", "|Hitem:200::|h[Junk Sword]|h", 1, 10, 5, "", "", 1, "INVTYPE_WEAPON", 0, 300 },
   [300] = { "Green Chest", "|Hitem:300::|h[Green Chest]|h", 2, 25, 20, "", "", 1, "INVTYPE_CHEST", 0, 50 },
-  [11083] = { "Soul Dust" }, [11082] = { "Greater Astral Essence" }, [11084] = { "Large Glimmering Shard" },
 }
 C_Item = { GetItemInfo = function(x)
   local id = type(x) == "number" and x or tonumber(tostring(x):match("item:(%d+)"))
@@ -40,7 +39,7 @@ local timers = {}
 C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
 local function runTimers() local t = timers; timers = {}; for _, fn in ipairs(t) do fn() end end
 local ns = {}
-for _, f in ipairs({"Core.lua", "History.lua", "Market.lua", "Disenchant.lua", "Strategy.lua"}) do assert(loadfile(DIR .. "/" .. f))("Forged_ForeverAuctionHouse", ns) end
+for _, f in ipairs({"Core.lua", "History.lua", "Market.lua", "Strategy.lua"}) do assert(loadfile(DIR .. "/" .. f))("Forged_ForeverAuctionHouse", ns) end
 fire("ADDON_LOADED", "Forged_ForeverAuctionHouse")
 fire("PLAYER_LOGIN")
 -- Data confidence (Market.Confidence) is tested on its own below; the
@@ -143,12 +142,6 @@ near(resale[1].profit, 20 * 0.95 - 9, "resale profit after 5% cut")
 -- vendor: Junk Sword listed 100, vendor pays 300
 local vendor = ns.Strategy.Vendor()
 eq(vendor[1] and vendor[1].key, "200:0", "vendor suggestion"); eq(vendor[1].profit, 200, "vendor profit")
--- disenchant: Green Chest ilvl 25 listed 40; mats valued -> DE value
-ns.History.Observe("11083:0", 100); ns.History.Observe("11082:0", 400); ns.History.Observe("11084:0", 1000)
-local de = ns.Strategy.Disenchant()
-eq(de[1] and de[1].key, "300:0", "disenchant suggestion")
-near(de[1].disenchant, 282.5, "expected disenchant value")
-near(de[1].profit, 282.5 * 0.95 - 40, "disenchant profit after cut")
 -- sell from bags: 20 Cloth, lowest listing 9 -> post 8, proceeds 20*8*.95; soulbound skipped
 bag = { { itemID = 100, hyperlink = "|Hitem:100::|h[Cloth]|h", stackCount = 20 },
         { itemID = 300, hyperlink = "|Hitem:300::|h[Green Chest]|h", stackCount = 1, isBound = true } }
@@ -158,10 +151,10 @@ eq(sell[1].price, 8, "just under the lowest listing")
 near(sell[1].proceeds, 20 * 8 * 0.95, "proceeds after cut")
 eq(sell[1].high, false, "9 vs value 20 is not high")
 
--- command prints all four sections
+-- command prints all three sections
 SlashCmdList.FORGEDFOREVERAH("strategy")
 local all = table.concat(printed, "\n")
-for _, h in ipairs({ "Resale (", "Vendor (", "Disenchant (", "Sell from bags (" }) do
+for _, h in ipairs({ "Resale (", "Vendor (", "Sell from bags (" }) do
   eq(all:find(h, 1, true) ~= nil, true, "command section " .. h)
 end
 -- checked prices from item searches

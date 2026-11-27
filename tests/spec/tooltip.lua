@@ -24,7 +24,6 @@ local ITEMS = {
   [9999] = { "Green Chest", "|Hitem:9999::::::::|h[Green Chest]|h", 2, 25, 20, "", "", 1, "INVTYPE_CHEST", 0, 500, 4, 1, 2 },
   [7777] = { "Soulbound Thing", "|Hitem:7777::::::::|h[Soulbound Thing]|h", 2, 25, 20, "", "", 1, "INVTYPE_CHEST", 0, 100, 4, 1, 1 },
   [5555] = { "No Vendor", "|Hitem:5555::::::::|h[No Vendor]|h", 1, 5, 0, "", "", 20, "", 0, 0, 7, 5, 0 },
-  [11083] = { "Soul Dust" }, [11082] = { "Greater Astral Essence" }, [11084] = { "Large Glimmering Shard" },
 }
 local function info(x)
   local id = type(x) == "number" and x or tonumber(tostring(x):match("item:(%d+)"))
@@ -45,7 +44,7 @@ GetMerchantNumItems = function() return 2 end
 GetMerchantItemLink = function(i) return ({ "|Hitem:2589::|h", "|Hitem:9999::|h" })[i] end
 
 local ns = {}
-for _, f in ipairs({"Core.lua", "History.lua", "Vendor.lua", "Disenchant.lua", "Tooltip.lua"}) do assert(loadfile(DIR .. "/" .. f))("Forged_ForeverAuctionHouse", ns) end
+for _, f in ipairs({"Core.lua", "History.lua", "Vendor.lua", "Tooltip.lua"}) do assert(loadfile(DIR .. "/" .. f))("Forged_ForeverAuctionHouse", ns) end
 fire("ADDON_LOADED", "Forged_ForeverAuctionHouse")
 fire("PLAYER_LOGIN")
 
@@ -150,17 +149,8 @@ eq(_G["FakeTipTextRight" .. vi].color[1], 1, "vendor buy price white")
 eq(_G["FakeTipTextRight" .. vi].text, "20c", "vendor buy price text")
 eq(_G["FakeTipTextLeft" .. mi].color[1], 1, "market label still white")
 eq(_G["FakeTipTextRight" .. mi].color[1], 1, "market price still white")
-SlashCmdList.FORGEDFOREVERAH("tooltip disenchant value")
-SlashCmdList.FORGEDFOREVERAH("tooltip disenchant distribution")
-s = tip(9999, 1)
-has(s, "Disenchant: => |cff808080?|r", "de value unknown")
-has(s, "Disenchants into: |     75% Soul Dust (1-2)", "de outcomes")
-has(s, "5% Large Glimmering Shard (1)", "de shard")
-ns.History.Observe("11083:0", 100); ns.History.Observe("11082:0", 400); ns.History.Observe("11084:0", 1000)
-has(tip(9999, 1), "Disenchant: => 283c", "de expected value")
-eq(tip(2589, 1):find("Disenchant", 1, true), nil, "no DE lines for cloth")
 
 SlashCmdList.FORGEDFOREVERAH("tooltip")
 has(printed[#printed], "sell price", "list shows sell price option")
-has(printed[#printed - 5], "market", "list shows market option")
+has(printed[#printed - 3], "market", "list shows market option")
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILURES\n"))

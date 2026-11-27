@@ -12,7 +12,6 @@ Market.lua
 OrderBook.lua
 FullScan.lua
 Vendor.lua
-Disenchant.lua
 Tooltip.lua
 ValuePercent.lua
 PercentColumn.lua

@@ -16,7 +16,7 @@ local _, ns = ...
 -- or (header "Timing") the 7- and 30-day averages and the price by time of
 -- day and weekday (Market.Timing);
 -- and under the graph, profit after costs: flip margin, deposit and its
--- expected loss, break-even buy price, vendor and disenchant values.
+-- expected loss, break-even buy price and vendor prices.
 -- Data: Market.lua (daily summaries for 30 days, scan snapshots for 3 days)
 -- and the price history. The graph is drawn with the client's own line and
 -- texture widgets. The tab itself is added by Tabs.lua.
@@ -382,7 +382,7 @@ end
 
 local PROFIT_ROWS = {
     { "flip", "Flip margin" }, { "deposit", "Deposit" }, { "breakeven", "Break-even buy" },
-    { "vendor", "Vendor" }, { "disenchant", "Disenchant" },
+    { "vendor", "Vendor" },
 }
 local PROFIT_STEP = 20
 local PROFIT_HEIGHT = #PROFIT_ROWS * PROFIT_STEP + 22
@@ -624,7 +624,6 @@ end
 --   breakeven   the most you can pay to resell at market value: market
 --               value after the cut, minus the expected deposit loss
 --   vendor      what a vendor pays (the floor) and sells it for (a ceiling)
---   disenchant  expected value of the materials (another floor for gear)
 function MarketTab.ProfitValues(key)
     local s = ns.Market.Stats(key)
     local cut = ns.Strategy and ns.Strategy.AH_CUT or 0.05
@@ -660,7 +659,7 @@ function MarketTab.ProfitValues(key)
 
     v.breakeven = net and (Money(net - (loss or 0)) .. " to resell at value") or "---"
 
-    local _, _, quality, itemLevel, _, _, _, _, equipLoc, _, vendorPays = GetItemInfo(itemID)
+    local vendorPays = select(11, GetItemInfo(itemID))
     local vendorSells, limited
     if ns.Vendor then vendorSells, limited = ns.Vendor.BuyPrice(itemID) end
     local vendor = {}
@@ -669,15 +668,6 @@ function MarketTab.ProfitValues(key)
         vendor[#vendor + 1] = "sells for " .. Money(vendorSells) .. (limited and " (limited)" or "")
     end
     v.vendor = #vendor > 0 and table.concat(vendor, ", ") or "---"
-
-    if not equipLoc or not ns.Disenchant then
-        v.disenchant = "---"
-    elseif #ns.Disenchant.Distribution(equipLoc, quality, itemLevel, itemID) == 0 then
-        v.disenchant = "not disenchantable"
-    else
-        local value = ns.Disenchant.Value(equipLoc, quality, itemLevel, itemID)
-        v.disenchant = value and (Money(value) .. " in materials") or "--- (no material prices yet)"
-    end
     return v
 end
 

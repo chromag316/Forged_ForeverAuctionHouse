@@ -5,7 +5,7 @@ local _, ns = ...
 --
 -- A "Deals" tab after Blizzard's Buy/Sell/Auctions tabs. Its panel shows
 -- a market summary and the strategy engine's suggestions (Strategy.lua):
--- Resale, Vendor, Disenchant and Sell from bags. The list itself is
+-- Resale, Vendor and Sell from bags. The list itself is
 -- ListTab.lua's; the tab is added by Tabs.lua (LibAHTab's taint-free
 -- approach).
 
@@ -39,13 +39,6 @@ local COLUMNS = {
         { "Return", 60, "RIGHT", function(r) return Pct(r.roi) end, "roi" },
         { "Listed", 70, "RIGHT", function(r) return r.quantity or "" end, "quantity" },
     },
-    disenchant = {
-        { "Buy at", 110, "RIGHT", function(r) return Money(r.buy) end, "buy" },
-        { "Disenchant", 110, "RIGHT", function(r) return Money(r.disenchant) end, "disenchant" },
-        { "Profit", 110, "RIGHT", function(r) return Money(r.profit) end, "profit" },
-        { "Return", 60, "RIGHT", function(r) return Pct(r.roi) end, "roi" },
-        { "", 70, "RIGHT", function() return "" end },
-    },
     sell = {
         { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
         { "Post at", 110, "RIGHT", function(r) return Money(r.price) end, "price" },
@@ -64,7 +57,6 @@ local COLUMNS = {
 local TYPES = {
     { "resale", "Resale", function() return ns.Strategy.Resale() end },
     { "vendor", "Vendor", function() return ns.Strategy.Vendor() end },
-    { "disenchant", "Disenchant", function() return ns.Strategy.Disenchant() end },
     { "sell", "Sell from bags", function() return ns.Strategy.Sell() end },
 }
 

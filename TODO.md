@@ -49,8 +49,7 @@
    - To decide: a retention rule (e.g. detail for a few days, then daily summaries),
      and which suggestions count as "profitable": resale (buy below market value,
      relist at market value after the 5% auction cut and deposit), vendor (buy below
-     vendor sell price), disenchant (buy below expected disenchant value), and what
-     to sell from your bags.
+     vendor sell price), and what to sell from your bags.
 2. ~~**New tab**~~ Done (`StrategyTab.lua`, added the way LibAHTab does it), named
    **Deals**. In Blizzard's auction house window, next to Buy, Sell and Auctions.
    Its panel shows market statistics and suggests the most profitable buy and sell
@@ -84,7 +83,7 @@
 1. ~~**Sort by clicking the column headers**~~ Done (`StrategyTab.SortBy`). Rows
    without a value go last; ties keep the engine's ranking; each list keeps its own
    sort for the session. Sort by clicking the column headers in the Deals lists (Item, Buy at, Sell at /
-   Vendor pays / Disenchant, Profit, Return, Sold/day, …): click once for ascending,
+   Vendor pays, Profit, Return, Sold/day, …): click once for ascending,
    again for descending, with Blizzard's sort arrow on the header. The headers are
    Blizzard's AuctionHouseTableHeaderStringTemplate buttons, currently display only.
 
@@ -115,13 +114,13 @@ left after costs. In order; 1-4 mostly use data already collected.
    - confidence: number of scans and days behind the figures, and the price's age.
      Note that a disappeared listing may have expired or been cancelled, not sold.
 4. ~~**Profit after costs:**~~ Done (`MarketTab.ProfitValues`; a box under the graph:
-   Flip margin, Deposit, Break-even buy, Vendor, Disenchant; the deposit for the sell
+   Flip margin, Deposit, Break-even buy, Vendor; the deposit for the sell
    view's selected duration, other items than stackables only from one in your bags):
    - flip margin: lowest price to market value, minus the 5% cut;
    - deposit (from the client's deposit calculation) and the expected deposit loss
      from the sell-through rate;
    - break-even buy price;
-   - floor and ceiling: vendor sell price, vendor buy price, disenchant value.
+   - floor and ceiling: vendor sell price, vendor buy price.
 5. ~~**Timing**~~ Done (`Market.Timing`, `Market.PriceAverages`; the Market tab's
    "Timing" view; scans record 3-hour and weekday buckets per item, decaying by half
    every 10 days) (needs new data: hourly / weekday averages kept for 30 days, today

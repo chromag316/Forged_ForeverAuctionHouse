@@ -148,7 +148,7 @@ local blizzSearchBox = newFrame("EditBox")
 AuctionHouseFrame.SearchBar = { SearchBox = blizzSearchBox }
 
 local ns = {}
-for _, f in ipairs({"Core.lua", "History.lua", "Market.lua", "OrderBook.lua", "Disenchant.lua", "Strategy.lua", "Tabs.lua", "ListTab.lua", "StrategyTab.lua", "MarketTab.lua", "Ledger.lua", "LedgerTab.lua"}) do
+for _, f in ipairs({"Core.lua", "History.lua", "Market.lua", "OrderBook.lua", "Strategy.lua", "Tabs.lua", "ListTab.lua", "StrategyTab.lua", "MarketTab.lua", "Ledger.lua", "LedgerTab.lua"}) do
   assert(loadfile(DIR .. "/" .. f))("Forged_ForeverAuctionHouse", ns)
 end
 local eventFrame = created[1]
@@ -247,8 +247,8 @@ eq(refreshBtn.points[1][5], 24, "RefreshFrame y offset 34, button in the 20-high
 -- type tabs: Blizzard's top tab template, first at (52, -43), selected via PanelTemplates (the Deals panel's)
 local typeTabs = {}
 for _, f in ipairs(created) do if f.template == "AuctionHouseFrameTopTabTemplate" and f.parent and f.parent.parent == panel then typeTabs[#typeTabs + 1] = f end end
-eq(#typeTabs, 4, "4 type tabs from Blizzard's top tab template")
-eq(typeTabs[1].text, "Resale", "first tab"); eq(typeTabs[4].text, "Sell from bags", "last tab")
+eq(#typeTabs, 3, "3 type tabs from Blizzard's top tab template")
+eq(typeTabs[1].text, "Resale", "first tab"); eq(typeTabs[3].text, "Sell from bags", "last tab")
 eq(typeTabs[1].points[1][2], AuctionHouseFrame, "first tab placed on the AH window")
 eq(typeTabs[1].points[1][4], 52, "x like Blizzard's Auctions sub-tab"); eq(typeTabs[1].points[1][5], -43, "y like Blizzard's")
 eq(typeTabs[2].points[1][2], typeTabs[1], "next tab after the previous")
@@ -534,7 +534,6 @@ eq(depositArgs[1], 2, "deposit for the sell view's duration"); eq(depositArgs[2]
 -- sells 10 of 40 a day: 25% within 24 h, so 75% of the 4c deposit is lost
 eq(pv.deposit, "4c each (24 Hours), ~3c lost", "deposit and expected loss")
 eq(pv.breakeven, "92c to resell at value", "break-even: 95 - 3")
-eq(pv.disenchant, "---", "no item info: no disenchant")
 stats = { value = 100, listed = true, price = 120, salesPerDay = 100, quantity = 40 }
 pv = PV("100:0")
 eq(pv.flip, "|cffff5050-25c each (-21%)|r", "negative margin in red")
@@ -549,22 +548,21 @@ eq(PV("100:0").flip, "not listed", "not listed")
 -- other items: the client needs one in your bags
 C_AuctionHouse.GetItemKeyInfo = function() return { isCommodity = false } end
 eq(PV("100:0").deposit, "--- (needs one in your bags)", "item not in bags")
--- vendor and disenchant from the item's info
+-- vendor prices from the item's info
 itemInfoOverride = function() return "Sword", nil, 2, 12, nil, nil, nil, nil, "INVTYPE_WEAPON", nil, 25 end
 ns.Vendor = { BuyPrice = function() return 120, true end }
 pv = PV("100:0")
 eq(pv.vendor, "pays 25c, sells for 120c (limited)", "vendor floor and ceiling")
-eq(pv.disenchant, "--- (no material prices yet)", "disenchantable, materials unpriced")
 itemInfoOverride = function() return "Cloth", nil, 1, 5, nil, nil, nil, nil, "", nil, 0 end
 ns.Vendor = nil
 pv = PV("100:0")
-eq(pv.vendor, "pays nothing", "vendor pays nothing"); eq(pv.disenchant, "not disenchantable", "not gear")
+eq(pv.vendor, "pays nothing", "vendor pays nothing")
 ns.Market.Stats, itemInfoOverride = realStats, nil
 -- layout: under the graph, which ends above it
 local profit = mpanel.graph.profit
 eq(profit.rows.flip.label.text, "Flip margin", "profit rows under the graph")
 eq(profit.rows.breakeven.label.text, "Break-even buy", "break-even row")
-eq(mpanel.graph.plot.points[2][3], 26 + 5 * 20 + 22, "graph ends above the profit box")
+eq(mpanel.graph.plot.points[2][3], 26 + 4 * 20 + 22, "graph ends above the profit box")
 eq(profit.points[1][1], "BOTTOMLEFT", "box at the panel's bottom")
 -- timing view: averages, summary, switching from the price history
 eq(MT.AverageText(50, 7, 7, 60), "50c (now +20%)", "average vs. now")

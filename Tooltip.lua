@@ -8,22 +8,18 @@ local _, ns = ...
 --   Market:           historical value (price history)        on by default
 --   Today:            today's lowest price and % of value      off
 --   Vendor Buy:       vendor buy price (learned at merchants)  off
---   Disenchant:       expected disenchant value               off
---   Disenchants into: possible outcomes                       off
 --
 -- Blizzard's own "Sell Price: <money>" line (the stack's total) becomes
 -- "Vendor:" with one item's price on the right, so all prices
 -- line up (on by default).
 -- Toggle with /fah tooltip <line>.
 
-local History, Vendor, Disenchant = ns.History, ns.Vendor, ns.Disenchant
+local History, Vendor = ns.History, ns.Vendor
 
 ns.DEFAULTS.tooltip = {
     value = true,
     daily = false,
     vendor_buy = false,
-    disenchant_value = false,
-    disenchant_distribution = false,
     align_sell_price = true,
 }
 
@@ -70,11 +66,6 @@ local function AddPriceLine(tooltip, label, text)
     UseBodyFont(tooltip, tooltip:NumLines())
 end
 
-local function AddTextLine(tooltip, text)
-    tooltip:AddLine(text, 1, 1, 1)
-    UseBodyFont(tooltip, tooltip:NumLines())
-end
-
 -- Percentage text colored like aux: blue < 50, green < 80, yellow < 110,
 -- orange < 135, red above.
 local function Percent(price, reference)
@@ -91,7 +82,7 @@ function ns.AddTooltipLines(tooltip, link)
     local itemID = tonumber(link:match("item:(%d+)"))
     if not itemID then return end
 
-    local _, _, quality, itemLevel, _, _, _, _, equipLoc, _, _, _, _, bindType = GetItemInfo(link)
+    local bindType = select(14, GetItemInfo(link))
 
     -- Bind on pickup (1) and quest items (4) can't be auctioned.
     local auctionable = bindType ~= 1 and bindType ~= 4
@@ -111,25 +102,6 @@ function ns.AddTooltipLines(tooltip, link)
         local price, limited = Vendor.BuyPrice(itemID)
         if price then
             AddPriceLine(tooltip, "Vendor Buy" .. (limited and " (limited)" or ""), Money(price))
-        end
-    end
-
-    if settings.disenchant_value or settings.disenchant_distribution then
-        local outcomes = Disenchant.Distribution(equipLoc, quality, itemLevel, itemID)
-        if #outcomes > 0 then
-            if settings.disenchant_value then
-                local value = Disenchant.Value(equipLoc, quality, itemLevel, itemID)
-                AddPriceLine(tooltip, "Disenchant", Money(value))
-            end
-            if settings.disenchant_distribution then
-                AddTextLine(tooltip, "Disenchants into:")
-                table.sort(outcomes, function(a, b) return a.probability > b.probability end)
-                for _, e in ipairs(outcomes) do
-                    local name = GetItemInfo(e.itemID) or ("item " .. e.itemID)
-                    local amount = e.min == e.max and e.min or (e.min .. "-" .. e.max)
-                    AddTextLine(tooltip, ("    %g%% %s (%s)"):format(e.probability * 100, name, amount))
-                end
-            end
         end
     end
 end
@@ -191,8 +163,6 @@ local OPTIONS = {
     { "market", "value", "market value (price history)" },
     { "daily", "daily", "today's lowest price" },
     { "vendor buy", "vendor_buy", "vendor buy price" },
-    { "disenchant value", "disenchant_value", "disenchant value" },
-    { "disenchant distribution", "disenchant_distribution", "disenchant outcomes" },
     { "sell price", "align_sell_price", "show Blizzard's sell price as a Vendor: line" },
 }
 
