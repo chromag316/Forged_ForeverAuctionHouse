@@ -19,7 +19,7 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
 
 ### Buy page
 
-![Buy page](screenshot-1.jpg)
+![Buy page](screenshots/screenshot-1.jpg)
 
 - **Full Scan**: a button at the bottom right. It searches the whole auction house
   (an empty search) and loads every page as fast as the server's rate limit allows.
@@ -65,7 +65,7 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
 
 ### Sell page
 
-![Sell page with the % of market value](screenshot-2.jpg)
+![Sell page with the % of market value](screenshots/screenshot-2.jpg)
 
 - Right of the Unit Price input: the price you entered as a % of the item's market
   value, colored like the lists. Nothing is added to Blizzard's form itself (it posts
@@ -76,7 +76,7 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
 
 ### Sell From Bags
 
-![Sell From Bags](screenshot-3.jpg)
+![Sell From Bags](screenshots/screenshot-3.jpg)
 
 Price suggestions for what's in your bags.
 
@@ -108,7 +108,7 @@ Price suggestions for what's in your bags.
 
 ### Market
 
-![Market page: Price History](screenshot-4.jpg)
+![Market page: Price History](screenshots/screenshot-4.jpg)
 
 Everything about one item. Search for it with the search box at the top left (with
 several matches, click one in the list). Only items a scan has seen can be found.
@@ -164,7 +164,7 @@ several matches, click one in the list). Only items a scan has seen can be found
   - Vendor: what a vendor pays for it (a floor) and sells it for (a ceiling; learned
     at merchants).
 
-![Market page: Timing](screenshot-5.jpg)
+![Market page: Timing](screenshots/screenshot-5.jpg)
 
 - **Timing**:
   - 7-day and 30-day average of the daily lowest price, with today's price vs. it
@@ -179,7 +179,7 @@ several matches, click one in the list). Only items a scan has seen can be found
 
 ### Ledger
 
-![Ledger: Sales](screenshot-6.jpg)
+![Ledger: Sales](screenshots/screenshot-6.jpg)
 
 Your own results, for all your characters on the realm and faction, kept 90 days.
 
@@ -196,9 +196,9 @@ Your own results, for all your characters on the realm and faction, kept 90 days
   you open your mailbox (a sale whose mail you never open isn't seen). Nothing is
   bought, posted or taken from the mail.
 
-![Ledger: Purchases](screenshot-7.jpg)
+![Ledger: Purchases](screenshots/screenshot-7.jpg)
 
-![Ledger: Expired](screenshot-8.jpg)
+![Ledger: Expired](screenshots/screenshot-8.jpg)
 
 ## Tooltip lines
 
