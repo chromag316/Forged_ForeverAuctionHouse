@@ -121,8 +121,13 @@ Features so far:
     its level, so each variant is its own row with its own name. Click a column header to sort by it (once
     ascending, again descending, with Blizzard's sort arrow); rows without a value go
     last, and the sort is kept until you reload. The
-    list starts in the strategy engine's ranking (most proceeds first). The list looks like Blizzard's auction lists (same
+    list starts in the strategy engine's ranking (highest estimated value first). The list looks like Blizzard's auction lists (same
     border, background, column header buttons, row stripes and highlight).
+    - Columns: Quantity (all stacks in your bags), Sells for (the market value per
+      unit), List price (per unit), Estimated value (what they all bring at that price
+      after the cut) and notes. A line above the list explains the notes: high (the
+      lowest listing is 10% or more above market value), rising (the 24-hour price
+      trend is up 5% or more), few data (little price history behind the numbers).
     - The tab is added the way LibAHTab (used by Auctionator) does it, which avoids
       taint: it isn't added to Blizzard's tab list. With Auctionator installed, it's
       created through LibAHTab so the tabs line up.

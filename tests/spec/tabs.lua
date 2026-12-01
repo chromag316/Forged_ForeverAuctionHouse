@@ -229,7 +229,9 @@ local function under(f, root) while type(f) == "table" do if f == root then retu
 for _, f in ipairs(created) do if f.template == "AuctionHouseTableHeaderStringTemplate" and under(f, panel) then headers[#headers + 1] = f end end
 eq(#headers, 6, "6 Blizzard header buttons (Item + 5 columns)")
 eq(headers[1].text, "Item", "first header")
-eq(headers[2].text, "Count", "first column header")
+eq(headers[2].text, "Quantity", "first column header"); eq(headers[3].text, "Sells for", "sells for header")
+eq(headers[4].text, "List price", "list price header"); eq(headers[5].text, "Estimated value", "estimated value header")
+eq(panel.legend.text:find("few data:", 1, true) ~= nil, true, "legend above the list")
 eq(type(headers[2].scripts.OnClick), "function", "header click sorts")
 -- headers sit above the bordered list area (Blizzard's 19 px offset)
 eq(headers[1].parent.parent, panel.list, "header row on the list, above the border")

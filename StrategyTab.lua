@@ -25,10 +25,10 @@ local function Money(c) return c and ns.FormatMoney(c) or "" end
 -- (the field of the suggestion its header sorts by; none: not sortable)
 local COLUMNS = {
     sell = {
-        { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
-        { "Post at", 110, "RIGHT", function(r) return Money(r.price) end, "price" },
-        { "Proceeds", 120, "RIGHT", function(r) return Money(r.proceeds) end, "proceeds" },
-        { "Market", 110, "RIGHT", function(r) return Money(r.value) end, "value" },
+        { "Quantity", 50, "RIGHT", function(r) return r.count end, "count" },
+        { "Sells for", 110, "RIGHT", function(r) return Money(r.value) end, "value" },
+        { "List price", 110, "RIGHT", function(r) return Money(r.price) end, "price" },
+        { "Estimated value", 120, "RIGHT", function(r) return Money(r.proceeds) end, "proceeds" },
         { "", 70, "RIGHT", function(r)
             local notes = {}
             if r.high then notes[#notes + 1] = "high" end
@@ -135,6 +135,9 @@ end
 local tab = ns.NewListTab({
     id = TAB_ID, text = TAB_TEXT, panelName = "ForgedForeverAHStrategyPanel",
     types = TYPES, columns = COLUMNS, summary = Summary,
+    legend = "|cffffd100high:|r the lowest listing is 10% or more above market value.   "
+        .. "|cffffd100rising:|r the 24-hour price trend is up 5% or more.   "
+        .. "|cffffd100few data:|r there's little price history behind the numbers.",
     emptyText = function() return "Nothing in your bags with a market price yet." end,
     countText = function(n)
         local Count = ns.FullScan and ns.FullScan.Count or tostring

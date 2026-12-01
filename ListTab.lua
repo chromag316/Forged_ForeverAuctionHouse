@@ -15,6 +15,8 @@ local _, ns = ...
 --                           after the Item column, the last one to the
 --                           list's right edge
 --   spec.summary()          the bottom bar text
+--   spec.legend             optional text above the list (left of the
+--                           refresh button)
 --   spec.emptyText(typeID)  shown for an empty list
 --   spec.countText(n)       right of the refresh button
 --   spec.onClick(row, typeID), spec.tooltip(row, typeID) (adds lines)
@@ -402,6 +404,16 @@ function ns.NewListTab(spec)
         -- Refresh button: RIGHT of a 200x20 RefreshFrame at the list's TOPRIGHT
         -- offset (-4, +34), i.e. 10 below that frame's top.
         refresh:SetPoint("RIGHT", list, "TOPRIGHT", -4, 34 - 10)
+
+        -- Legend above the list, its bottom 4 above the headers, wrapping
+        -- upward; clear of the refresh button and the count beside it.
+        if spec.legend then
+            panel.legend = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            panel.legend:SetPoint("BOTTOMLEFT", list, "TOPLEFT", 8, 4)
+            panel.legend:SetPoint("RIGHT", refresh, "LEFT", -130, 0)
+            panel.legend:SetJustifyH("LEFT")
+            panel.legend:SetText(spec.legend)
+        end
 
         local function ColumnX(columns, c)
             local x = NAME_WIDTH
