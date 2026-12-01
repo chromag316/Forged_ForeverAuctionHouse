@@ -175,7 +175,8 @@ Features so far:
       was listed) and uses daily averages for days older than 3; with less than 7
       days of data it covers what there is (the Sales row shows how many days).
   - **Timing** (the right panel's "Timing" tab; "Price History" switches back; the
-    tabs are Blizzard's, as on the Ledger page):
+    selected tab is Blizzard's top tab, as on the Ledger page, the other looks like the
+    Sell view's darker "Create Auction" tab):
     - 7-day and 30-day average of the daily lowest price, with today's price vs. it
       ("50c (now +20%)"; "over 3 days" while there's less data than the period).
     - The lowest price by time of day (3-hour blocks, your local time) and by day of

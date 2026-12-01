@@ -612,7 +612,9 @@ end
 function MarketTab.SetView(v)
     view = v
     local tabs = panel.graph.viewTabs
-    if PanelTemplates_SetTab then PanelTemplates_SetTab(tabs, v == "timing" and 2 or 1) end
+    local index = v == "timing" and 2 or 1
+    if PanelTemplates_SetTab then PanelTemplates_SetTab(tabs, index) end
+    tabs.Layout(index)
     MarketTab.Show(selectedKey)
 end
 
@@ -931,12 +933,19 @@ local function BuildRight(frame, left)
     border:SetAllPoints()
     right.bg, right.border = bg, border
 
-    -- View tabs, like the Ledger's: AuctionHouseFrameTopTabTemplate, standing
-    -- on the border, selection via PanelTemplates on our own
-    -- container frame.
+    -- View tabs. The selected one is Blizzard's top tab, as on the Ledger
+    -- (AuctionHouseFrameTopTabTemplate, standing on the border, selection via
+    -- PanelTemplates on our own container frame). The others look like the
+    -- Sell view's darker "Create Auction" tab (ItemSellFrame's
+    -- CreateAuctionTab*: "auctionhouse-selltab-*" atlases, a 23 high middle,
+    -- GameFontNormalSmall 12 in, its bottom 3 into the border).
     local tabs = CreateFrame("Frame", nil, right)
     tabs:SetAllPoints()
-    tabs.Tabs = {}
+    tabs.Tabs, tabs.Dark = {}, {}
+    local function OnClick(name)
+        PlaySound(SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB or 841)
+        MarketTab.SetView(name)
+    end
     for i, t in ipairs({ { "history", "Price History (30 days)" }, { "timing", "Timing" } }) do
         local ok, b = pcall(CreateFrame, "Button", nil, tabs, "AuctionHouseFrameTopTabTemplate")
         if not ok then
@@ -945,20 +954,61 @@ local function BuildRight(frame, left)
         end
         b:SetID(i)
         b:SetText(t[2])
-        if i == 1 then
-            b:SetPoint("BOTTOMLEFT", right, "TOPLEFT", VIEW_TAB_X, 0)
-        else
-            b:SetPoint("LEFT", tabs.Tabs[i - 1], "RIGHT", VIEW_TAB_GAP, 0)
-        end
         if PanelTemplates_TabResize then PanelTemplates_TabResize(b, 20, nil, 70) end
-        b:SetScript("OnClick", function()
-            PlaySound(SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB or 841)
-            MarketTab.SetView(t[1])
-        end)
+        b:SetScript("OnClick", function() OnClick(t[1]) end)
         tabs.Tabs[i] = b
+
+        local d = CreateFrame("Button", nil, tabs)
+        d.left = d:CreateTexture(nil, "ARTWORK")
+        d.left:SetAtlas("auctionhouse-selltab-left", true)
+        d.left:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 0, 0)
+        d.label = d:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+        d.label:SetJustifyH("LEFT")
+        d.label:SetPoint("LEFT", d.left, "RIGHT", 12, 0)
+        d.label:SetText(t[2])
+        d.middle = d:CreateTexture(nil, "BORDER")
+        d.middle:SetAtlas("auctionhouse-selltab-middle", false)
+        d.middle:SetHeight(23)
+        d.middle:SetPoint("TOPLEFT", d.left, "TOPRIGHT", 0, 0)
+        d.middle:SetPoint("RIGHT", d.label, "RIGHT", 12, 0)
+        d.right = d:CreateTexture(nil, "BORDER")
+        d.right:SetAtlas("auctionhouse-selltab-right", true)
+        d.right:SetPoint("TOPLEFT", d.middle, "TOPRIGHT")
+        d.right:SetPoint("BOTTOMLEFT", d.middle, "BOTTOMRIGHT")
+        local leftW = d.left.GetWidth and d.left:GetWidth() or 0
+        local rightW = d.right.GetWidth and d.right:GetWidth() or 0
+        local labelW = d.label.GetStringWidth and d.label:GetStringWidth() or 0
+        d:SetSize(leftW + 12 + labelW + 12 + rightW, 23)
+        d:SetScript("OnEnter", function() d.label:SetFontObject("GameFontHighlightSmall") end)
+        d:SetScript("OnLeave", function() d.label:SetFontObject("GameFontNormalSmall") end)
+        d:SetScript("OnClick", function() OnClick(t[1]) end)
+        tabs.Dark[i] = d
     end
     if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(tabs, #tabs.Tabs) end
     if PanelTemplates_SetTab then PanelTemplates_SetTab(tabs, 1) end
+
+    -- Shows the selected view's top tab and the others' dark ones, side by
+    -- side from the panel's left edge.
+    function tabs.Layout(selected)
+        local prev
+        for i, b in ipairs(tabs.Tabs) do
+            local d = tabs.Dark[i]
+            local shown = i == selected and b or d
+            local hidden = i == selected and d or b
+            hidden:Hide()
+            shown:Show()
+            shown:ClearAllPoints()
+            local y = shown == d and -3 or 0
+            if prev then
+                shown:SetPoint("BOTTOMLEFT", prev, "BOTTOMRIGHT", VIEW_TAB_GAP, y - prev.fahY)
+            else
+                shown:SetPoint("BOTTOMLEFT", right, "TOPLEFT", VIEW_TAB_X, y)
+            end
+            shown.fahY = y
+            prev = shown
+        end
+    end
+    tabs.Layout(1)
     right.viewTabs = tabs
     right.historyTab, right.timingTab = tabs.Tabs[1], tabs.Tabs[2]
 
