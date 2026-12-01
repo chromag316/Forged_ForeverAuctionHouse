@@ -95,6 +95,7 @@ function Strategy.Sell()
                 key = item.key, itemID = item.itemID, link = item.link, count = item.count,
                 bag = item.bag, slot = item.slot,
                 price = price, proceeds = Net(price) * item.count, value = s.value,
+                pct = s.value and s.value > 0 and price / s.value * 100 or nil,
                 high = s.value and s.listed and s.price and s.price >= s.value * HIGH_MARKET or false,
                 rising = s.trend and s.trend >= RISING_TREND or false,
                 confidence = ns.Market.Confidence(s),

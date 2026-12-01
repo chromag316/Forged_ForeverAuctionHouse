@@ -35,6 +35,7 @@ local function newFrame(ftype, name, parent, template)
     CreateLine = function(self) local l = newFrame("Line", nil, self); rawset(self, "linesMade", (rawget(self, "linesMade") or 0) + 1); return l end,
     SetStartPoint = function(self, ...) self.start = { ... } end, SetEndPoint = function(self, ...) self.finish = { ... } end,
     ClearAllPoints = function(self) self.points = {} end,
+    SetOnClickHandler = function(self, fn) self.onClickHandler = fn end,
   }
   return setmetatable(f, { __index = function(_, k) return methods[k] or function() end end })
 end
@@ -229,8 +230,8 @@ local function under(f, root) while type(f) == "table" do if f == root then retu
 for _, f in ipairs(created) do if f.template == "AuctionHouseTableHeaderStringTemplate" and under(f, panel) then headers[#headers + 1] = f end end
 eq(#headers, 6, "6 Blizzard header buttons (Item + 5 columns)")
 eq(headers[1].text, "Item", "first header")
-eq(headers[2].text, "Quantity", "first column header"); eq(headers[3].text, "Price", "sells for header")
-eq(headers[4].text, "List Price", "list price header"); eq(headers[5].text, "Estimated Value", "estimated value header")
+eq(headers[2].text, "Quantity", "first column header"); eq(headers[3].text, "Price", "price header")
+eq(headers[4].text, "", "untitled % column"); eq(headers[5].text, "Estimated Value", "estimated value header")
 eq(panel.legend.text:find("few data:", 1, true) ~= nil, true, "legend above the list")
 eq(type(headers[2].scripts.OnClick), "function", "header click sorts")
 -- headers sit above the bordered list area (Blizzard's 19 px offset)
@@ -307,6 +308,15 @@ eq(panel.empty.points[2][4], 45, "ResultsText LEFT x=45"); eq(panel.empty.points
 bagSlots[3] = { itemID = 100, hyperlink = "|Hitem:100::|h[Cloth]|h", stackCount = 20 }
 ns.StrategyTab.Refresh()
 eq(panel.empty.shown, false, "empty message hidden with results")
+-- the refresh button recalculates from the bags and stored data
+eq(type(refreshBtn.onClickHandler), "function", "refresh button has a click handler")
+bagSlots[3] = nil
+refreshBtn.onClickHandler(refreshBtn)
+eq(panel.empty.shown, true, "refresh button: emptied bags show no suggestions")
+bagSlots[3] = { itemID = 100, hyperlink = "|Hitem:100::|h[Cloth]|h", stackCount = 20 }
+refreshBtn.onClickHandler(refreshBtn)
+eq(panel.empty.shown, false, "refresh button: the item is back")
+eq(tostring(rows[1].cells[1].text), "20", "refresh button: quantity redrawn")
 
 -- a Blizzard tab click hides the panel and deselects ours
 AuctionHouseFrame:SetDisplayMode(modes.Buy)

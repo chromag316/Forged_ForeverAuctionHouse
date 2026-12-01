@@ -142,6 +142,7 @@ local sell = ns.Strategy.Sell()
 eq(#sell, 1, "soulbound skipped")
 eq(sell[1].price, 8, "just under the lowest listing")
 near(sell[1].proceeds, 20 * 8 * 0.95, "proceeds after cut")
+near(sell[1].pct, 8 / 20 * 100, "price as % of market value")
 eq(sell[1].high, false, "9 vs value 20 is not high")
 
 -- command prints the sell from bags suggestions

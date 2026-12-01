@@ -26,8 +26,10 @@ local function Money(c) return c and ns.FormatMoney(c) or "" end
 local COLUMNS = {
     sell = {
         { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
-        { "Price", 110, "RIGHT", function(r) return Money(r.value) end, "value" },
-        { "List Price", 110, "RIGHT", function(r) return Money(r.price) end, "price" },
+        { "Price", 110, "RIGHT", function(r) return Money(r.price) end, "price" },
+        -- The price as a percentage of the market value, colored as in the
+        -- Buy view (untitled, like its % column).
+        { "", 60, "RIGHT", function(r) return ns.PercentText and ns.PercentText(r.price, r.value) or "" end, "pct" },
         { "Estimated Value", 120, "RIGHT", function(r) return Money(r.proceeds) end, "proceeds" },
         { "", 70, "RIGHT", function(r)
             local notes = {}

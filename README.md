@@ -84,7 +84,7 @@ Features so far:
   restricted call): the text is on the addon's own frame and only reads the form.
   - `/fah percent` turns it on or off.
   - **Experimental: sortable % column.** `/fah percent column` (then `/reload`) adds a
-    "%" column right after Price in the browse results. Click its header to sort by %
+    % column (untitled header) right after Price in the browse results. Click its header to sort by %
     (low to high, high to low, back to the server's order). Pages that arrive later are
     sorted in; a new search or a click on one of Blizzard's headers ends the % sort.
     Off by default: it writes into Blizzard's own table and results, which can make the
@@ -123,9 +123,9 @@ Features so far:
     last, and the sort is kept until you reload. The
     list starts in the strategy engine's ranking (highest estimated value first). The list looks like Blizzard's auction lists (same
     border, background, column header buttons, row stripes and highlight).
-    - Columns: Quantity (all stacks in your bags), Price (the market value per unit),
-      List Price (per unit), Estimated Value (what they all bring at that price after
-      the cut) and notes. Lines beside the portrait explain the notes: high (the
+    - Columns: Quantity (all stacks in your bags), Price (the suggested price per
+      unit), its % of the market value (untitled, colored as in the Buy view),
+      Estimated Value (what they all bring at that price after the cut) and notes. Lines beside the portrait explain the notes: high (the
       lowest listing is 10% or more above market value), rising (the 24-hour price
       trend is up 5% or more), few data (little price history behind the numbers).
     - The tab is added the way LibAHTab (used by Auctionator) does it, which avoids
