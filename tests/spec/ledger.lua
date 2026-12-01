@@ -170,7 +170,7 @@ eq(T.sales, 3, "3 sales"); eq(T.buys, 2, "2 purchases"); eq(T.spent, 1000, "spen
 near(T.sold, 285 + 1425 * 2, "sold after the cut"); near(T.profit, 90 + 525, "profit where a cost is known")
 local LT = ns.LedgerTab
 local sales = LT.Sales()
-eq(#sales, 3, "sales rows"); eq(sales[1].t >= sales[3].t, true, "newest first")
+eq(#sales, 3, "sales rows"); eq(sales[1].each, sales[1].net / sales[1].count, "unit price"); eq(sales[1].t >= sales[3].t, true, "newest first")
 local summary = LT.Summary(now)
 eq(summary:find("sold 3135c after the cut (3 sales)", 1, true) ~= nil, true, "summary: " .. summary)
 eq(summary:find("spent 1000c (2 purchases)", 1, true) ~= nil, true, "summary spent")

@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- "Ledger" tab in Blizzard's auction house window: your own results
 -- (Ledger.lua), in the Sell from bags tab's list (ListTab.lua):
---   Sales      sold for (after the cut)
+--   Sales      sold for (after the cut), the unit price
 --   Purchases  paid each and in all
 --   Expired    expired and cancelled auctions, with the deposit lost (an
 --              estimate: the client's deposit for the sell view's duration)
@@ -42,7 +42,7 @@ function LedgerTab.Sales()
     for _, sale in ipairs(data and data.sales or {}) do
         local net = ns.Ledger.SaleResult(sale)
         out[#out + 1] = { key = sale.key, itemID = ItemID(sale.key), name = sale.name, t = sale.t,
-                          count = sale.count, net = net, char = sale.char }
+                          count = sale.count, net = net, each = net / sale.count, char = sale.char }
     end
     return NewestFirst(out)
 end
@@ -89,12 +89,13 @@ local COLUMNS = {
     sales = {
         { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
         { "Sold for", 120, "RIGHT", function(r) return Money(r.net) end, "net" },
+        { "Unit price", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
         { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
     purchases = {
         { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
-        { "Each", 120, "RIGHT", function(r) return Money(r.each) end, "each" },
-        { "Total", 110, "RIGHT", function(r) return Money(r.total) end, "total" },
+        { "Bought for", 120, "RIGHT", function(r) return Money(r.total) end, "total" },
+        { "Unit price", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
         { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
     expired = {
