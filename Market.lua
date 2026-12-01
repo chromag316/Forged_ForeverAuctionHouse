@@ -136,7 +136,7 @@ end
 
 ------------------------------------------------------------------------
 -- Checked prices: an item's exact search (opening it in Blizzard's buy
--- view, from the Deals list or anywhere) gives its real lowest price and
+-- view, from any list) gives its real lowest price and
 -- quantity right now. Stored as item.chk = { time, price, quantity } and
 -- used as the current price until the next scan sees the item. Not a
 -- snapshot: the sales, trend and volatility figures stay scan-only (an

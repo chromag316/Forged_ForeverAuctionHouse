@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- "Ledger" tab in Blizzard's auction house window: your own results
--- (Ledger.lua), in the Deals tab's list (ListTab.lua):
+-- (Ledger.lua), in the Sell from bags tab's list (ListTab.lua):
 --   Sales      sold for (after the cut), cost (first in, first out), profit
 --   Purchases  paid each and in all, how many are still unsold
 --   Stock      what you bought and haven't sold: its cost and what it's

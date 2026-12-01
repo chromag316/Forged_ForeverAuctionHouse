@@ -3,7 +3,6 @@
 ## Notes: Adds features from Forged Auction House (aux) to Blizzard's auction house window.
 ## Author: Chromag
 ## Version: 0.9.0
-## Category: Auction
 ## SavedVariables: ForgedForeverAuctionHouseDB
 
 Core.lua

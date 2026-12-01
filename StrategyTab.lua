@@ -1,44 +1,29 @@
 local _, ns = ...
 
--- "Deals" tab in Blizzard's auction house window
--- (the strategy engine's suggestions; the tab was called "Strategy" before)
+-- "Sell from bags" tab in Blizzard's auction house window
+-- (the strategy engine's suggestions; the tab was called "Deals" and
+-- "Strategy" before)
 --
--- A "Deals" tab after Blizzard's Buy/Sell/Auctions tabs. Its panel shows
--- a market summary and the strategy engine's suggestions (Strategy.lua):
--- Resale, Vendor and Sell from bags. The list itself is
--- ListTab.lua's; the tab is added by Tabs.lua (LibAHTab's taint-free
--- approach).
+-- A "Sell from bags" tab after Blizzard's Buy/Sell/Auctions tabs. Its panel
+-- shows a market summary and the strategy engine's suggestions for the
+-- items in your bags (Strategy.lua). The list itself is ListTab.lua's; the
+-- tab is added by Tabs.lua (LibAHTab's taint-free approach).
 
 local StrategyTab = {}
 ns.StrategyTab = StrategyTab
 
 local TAB_ID = "Strategy"
-local TAB_TEXT = "Deals"
+local TAB_TEXT = "Sell from bags"
 
 ------------------------------------------------------------------------
--- Columns per suggestion type
+-- Columns
 ------------------------------------------------------------------------
 
 local function Money(c) return c and ns.FormatMoney(c) or "" end
-local function Pct(x) return x and (math.floor(x * 100 + .5) .. "%") or "" end
 
 -- Each column: { title, width, justify, text = function(row), sort field }
 -- (the field of the suggestion its header sorts by; none: not sortable)
 local COLUMNS = {
-    resale = {
-        { "Buy at", 110, "RIGHT", function(r) return Money(r.buy) end, "buy" },
-        { "Sell at", 110, "RIGHT", function(r) return Money(r.sell) end, "sell" },
-        { "Profit each", 110, "RIGHT", function(r) return Money(r.profit) end, "profit" },
-        { "Return", 60, "RIGHT", function(r) return Pct(r.roi) end, "roi" },
-        { "Sold/day", 70, "RIGHT", function(r) return ("%.1f"):format(r.salesPerDay or 0) end, "salesPerDay" },
-    },
-    vendor = {
-        { "Buy at", 110, "RIGHT", function(r) return Money(r.buy) end, "buy" },
-        { "Vendor pays", 110, "RIGHT", function(r) return Money(r.vendor) end, "vendor" },
-        { "Profit each", 110, "RIGHT", function(r) return Money(r.profit) end, "profit" },
-        { "Return", 60, "RIGHT", function(r) return Pct(r.roi) end, "roi" },
-        { "Listed", 70, "RIGHT", function(r) return r.quantity or "" end, "quantity" },
-    },
     sell = {
         { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
         { "Post at", 110, "RIGHT", function(r) return Money(r.price) end, "price" },
@@ -55,8 +40,6 @@ local COLUMNS = {
 }
 
 local TYPES = {
-    { "resale", "Resale", function() return ns.Strategy.Resale() end },
-    { "vendor", "Vendor", function() return ns.Strategy.Vendor() end },
     { "sell", "Sell from bags", function() return ns.Strategy.Sell() end },
 }
 
@@ -106,7 +89,7 @@ end
 -- Opening an item in Blizzard's views
 ------------------------------------------------------------------------
 
--- Clicking a row opens Blizzard's buy view for the item, the same as
+-- Opens Blizzard's buy view for the item (Ledger rows), the same as
 -- clicking it in Blizzard's Buy list: AuctionHouseFrame:SelectBrowseResult
 -- with a browse-style result (item key + lowest price). It picks the
 -- commodity or item buy view and switches the display mode, which also
@@ -128,8 +111,8 @@ function StrategyTab.OpenInBuyView(r)
     frame:SelectBrowseResult({ itemKey = itemKey, minPrice = price, totalQuantity = 0 })
 end
 
--- Sell from bags rows open Blizzard's sell view with the item in it, the
--- same as right-clicking it in your bags at the auction house:
+-- Rows open Blizzard's sell view with the item in it, the same as
+-- right-clicking it in your bags at the auction house:
 -- AuctionHouseFrame:SetPostItem(itemLocation), which picks the item or
 -- commodity sell view.
 function StrategyTab.OpenInSellView(r)
@@ -152,17 +135,12 @@ end
 local tab = ns.NewListTab({
     id = TAB_ID, text = TAB_TEXT, panelName = "ForgedForeverAHStrategyPanel",
     types = TYPES, columns = COLUMNS, summary = Summary,
-    emptyText = function(t)
-        return t == "sell" and "Nothing in your bags with a market price yet."
-            or "No suggestions yet. They need price history and a few scans spread over at least 6 hours."
-    end,
+    emptyText = function() return "Nothing in your bags with a market price yet." end,
     countText = function(n)
         local Count = ns.FullScan and ns.FullScan.Count or tostring
         return Count(n) .. (n == 1 and " suggestion" or " suggestions")
     end,
-    onClick = function(r, t)
-        if t == "sell" then StrategyTab.OpenInSellView(r) else StrategyTab.OpenInBuyView(r) end
-    end,
+    onClick = function(r) StrategyTab.OpenInSellView(r) end,
     tooltip = Tooltip,
 })
 
@@ -174,7 +152,7 @@ StrategyTab.RedrawNames = tab.RedrawNames
 StrategyTab.Select = function(...) return tab.Select(...) end
 
 ------------------------------------------------------------------------
--- /fah layout debug: what the Deals list copied from Blizzard's list, and
+-- /fah layout debug: what the Sell from bags list copied from Blizzard's list, and
 -- every visible frame/texture of the auction house window in the bottom
 -- strip right of the money display.
 ------------------------------------------------------------------------
@@ -226,7 +204,7 @@ function StrategyTab.LayoutDebug()
     for _, region in ipairs({ frame:GetRegions() }) do Check(region, 0) end
 end
 
-ns:RegisterCommand("layout", "debug - show what the Deals list copies from Blizzard's", function()
+ns:RegisterCommand("layout", "debug - show what the Sell from bags list copies from Blizzard's", function()
     StrategyTab.LayoutDebug()
 end)
 
@@ -235,5 +213,5 @@ ns:Listen("SCAN_FINISHED", function()
     C_Timer.After(0.1, StrategyTab.Refresh)
 end)
 ns:On("BAG_UPDATE_DELAYED", function()
-    if tab.Type() == "sell" then StrategyTab.Refresh() end
+    StrategyTab.Refresh()
 end)

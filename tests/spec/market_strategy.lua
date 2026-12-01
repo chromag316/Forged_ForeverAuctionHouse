@@ -135,13 +135,6 @@ M.Prune(base)
 eq(#i5.d, 1, "pruning again doesn't duplicate the summary")
 
 -- suggestions
--- resale: item 100 lists at 9, value 20: net 19 - 9 = 10/each, roi 111%, ~30 sold/day
-local resale = ns.Strategy.Resale()
-eq(resale[1] and resale[1].key, "100:0", "resale top item")
-near(resale[1].profit, 20 * 0.95 - 9, "resale profit after 5% cut")
--- vendor: Junk Sword listed 100, vendor pays 300
-local vendor = ns.Strategy.Vendor()
-eq(vendor[1] and vendor[1].key, "200:0", "vendor suggestion"); eq(vendor[1].profit, 200, "vendor profit")
 -- sell from bags: 20 Cloth, lowest listing 9 -> post 8, proceeds 20*8*.95; soulbound skipped
 bag = { { itemID = 100, hyperlink = "|Hitem:100::|h[Cloth]|h", stackCount = 20 },
         { itemID = 300, hyperlink = "|Hitem:300::|h[Green Chest]|h", stackCount = 1, isBound = true } }
@@ -151,12 +144,10 @@ eq(sell[1].price, 8, "just under the lowest listing")
 near(sell[1].proceeds, 20 * 8 * 0.95, "proceeds after cut")
 eq(sell[1].high, false, "9 vs value 20 is not high")
 
--- command prints all three sections
+-- command prints the sell from bags suggestions
 SlashCmdList.FORGEDFOREVERAH("strategy")
 local all = table.concat(printed, "\n")
-for _, h in ipairs({ "Resale (", "Vendor (", "Sell from bags (" }) do
-  eq(all:find(h, 1, true) ~= nil, true, "command section " .. h)
-end
+eq(all:find("Sell from bags (", 1, true) ~= nil, true, "command section")
 -- checked prices from item searches
 local comm, itemRes, full = {}, {}, true
 C_AuctionHouse.GetNumCommoditySearchResults = function() return #comm end
@@ -176,13 +167,10 @@ local after = M.Stats("100:0")
 eq(after.price, 15, "checked price used"); eq(after.quantity, 197, "checked quantity used"); eq(after.checked, true, "marked checked")
 local snaps = #data.items["100:0"].s
 eq(#data.items["100:0"].s, snaps, "a check adds no snapshot")
--- vendor deal for item 200 gone: item search with no buyouts, full results
-eq(#ns.Strategy.Vendor() > 0 and ns.Strategy.Vendor()[1].key, "200:0", "vendor deal before check")
+-- item 200 gone: item search with no buyouts, full results
 itemRes = {}
 fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 200, itemLevel = 0 })
 eq(M.Stats("200:0").listed, false, "sold out after check")
-local still = false for _, r in ipairs(ns.Strategy.Vendor()) do if r.key == "200:0" then still = true end end
-eq(still, false, "sold-out deal dropped")
 -- partial (not full) empty results don't mark sold out
 full = false; comm = {}
 fire("COMMODITY_SEARCH_RESULTS_UPDATED", 100)
@@ -372,15 +360,5 @@ eq(M.Confidence({ value = 10, scans = 3, days = 1 }), "medium", "3 scans over a 
 eq(M.Confidence({ value = 10, scans = 8, days = 2.9 }), "medium", "8 scans but under 3 days: medium")
 eq(M.Confidence({ value = 10, scans = 8, days = 3 }), "high", "8 scans over 3 days: high")
 eq(M.Confidence({}), "low", "nothing known: low")
--- resale skips low confidence
-local realStats = M.Stats
-M.Stats = function() return { listed = true, price = 50, value = 100, salesPerDay = 5, quantity = 10, scans = 1, days = 0.5 } end
-local realKeys = M.Keys
-M.Keys = function() return { "100:0" } end
-eq(#ns.Strategy.Resale(), 0, "resale: low confidence left out")
-M.Stats = function() return { listed = true, price = 50, value = 100, salesPerDay = 5, quantity = 10, scans = 4, days = 2 } end
-local r = ns.Strategy.Resale()
-eq(#r, 1, "resale: medium confidence shown"); eq(r[1] and r[1].confidence, "medium", "row carries its confidence")
-M.Stats, M.Keys = realStats, realKeys
 CC.lowScans, CC.lowDays = 0, 0
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILURES\n"))

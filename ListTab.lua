@@ -1,10 +1,10 @@
 local _, ns = ...
 
 -- A list tab in Blizzard's auction house window: type tabs at the top (like
--- the Auctions/Bids tabs on Blizzard's Auctions page), a list built like
+-- the Auctions/Bids tabs on Blizzard's Auctions page; hidden with one type), a list built like
 -- Blizzard's item lists (headers that sort, a virtual scroll list), a
 -- refresh button and a summary line in the window's bottom bar. Used by the
--- Deals tab (StrategyTab.lua) and the Ledger tab (LedgerTab.lua).
+-- Sell from bags tab (StrategyTab.lua) and the Ledger tab (LedgerTab.lua).
 --
 -- ns.NewListTab(spec) -> tab
 --   spec.id, spec.text      tab ID and label (Tabs.lua)
@@ -286,6 +286,8 @@ function ns.NewListTab(spec)
             tabs.Tabs[i] = b
         end
         if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(tabs, #spec.types) end
+        -- One type: no tabs to pick from (the list keeps its place under them).
+        if #spec.types == 1 then tabs:Hide() end
         panel.typeTabs = tabs
 
         -- Blizzard's square refresh button (RefreshButtonTemplate, as on the

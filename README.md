@@ -86,31 +86,26 @@ Features so far:
     client block buying ("Interface action failed because of an AddOn"). If buying
     fails, turn it off again with `/fah percent column` and `/reload`.
 
-- **Strategy engine**: market statistics and profitable suggestions from your scans.
+- **Strategy engine**: market statistics from your scans and price suggestions for your bags.
   - Every scan stores, per item, the lowest price and quantity available (only when
     something changed). After a completed scan, items that disappeared get quantity 0.
     Detail is kept for 3 days, then folded into daily summaries kept for 30 days.
   - **Checked prices**: a scan's prices get old fast (cheap listings, vendor deals
     especially, are bought within minutes). When you open an item in Blizzard's buy view
-    (from the Deals list or anywhere), its exact lowest price and quantity replace the
-    scan's until the next scan sees the item; a deal that's gone drops off the lists.
+    (from any list or anywhere), its exact lowest price and quantity replace the
+    scan's until the next scan sees the item.
     The sales, trend and volatility figures still come from scans only.
   - Per item it works out the current price and quantity, the market value, estimated
     sales per day (quantity drops between scans; at least 6 hours of data), the price
     trend (last 24 hours vs. the two days before) and volatility.
-  - Suggestions, all after the 5% auction house cut (the deposit is refunded when an
-    auction sells, so it's only a cost for listings that don't):
-    - **Resale**: listed at least 10% below what relisting at market value earns, and
-      selling at least every two days, with at least medium data confidence (see the
-      Market tab's Data row); ranked by expected profit per day.
-    - **Vendor**: listed below what a vendor pays.
-    - **Sell from bags**: your items with a price just under the lowest listing (or the
-      market value), expected proceeds, and whether the market is high or rising.
-  - **Deals tab**: a "Deals" tab after Blizzard's Buy/Sell/Auctions tabs. A market summary
+  - **Sell from bags** suggestions: your items with a price just under the lowest listing
+    (or the market value), expected proceeds after the 5% auction house cut (the deposit
+    is refunded when an auction sells, so it's only a cost for listings that don't), and
+    whether the market is high or rising.
+  - **Sell from bags tab**: a "Sell from bags" tab after Blizzard's Buy/Sell/Auctions tabs. A market summary
     (items tracked, listed, with sales data, time of the last full scan) shows in the
-    window's bottom bar, and the panel shows the suggestions as a list: pick Resale, Vendor or Sell from
-    bags with the tabs above the list (styled and placed like Blizzard's Auctions/Bids tabs); hover a row for the item tooltip, click it to open the item in Blizzard's buy view
-    (Sell from bags rows open Blizzard's sell view with the item in it). All suggestions are in one scrolling list
+    window's bottom bar, and the panel shows the suggestions as a list; hover a row for the item tooltip,
+    click it to open Blizzard's sell view with the item in it. All suggestions are in one scrolling list
     with a scroll bar, like Blizzard's Buy list (mouse wheel or drag the bar). It refreshes
     when opened and after each scan (the refresh button recalculates from stored data;
     it doesn't ask the server). A row's tooltip says how old its price is ("Price from
@@ -120,15 +115,14 @@ Features so far:
     with a random suffix have their full name ("Birchwood Maul of the Eagle"), gear has
     its level, so each variant is its own row with its own name. Click a column header to sort by it (once
     ascending, again descending, with Blizzard's sort arrow); rows without a value go
-    last, and each list (Resale, Vendor, …) keeps its own sort until you reload. The
-    lists start in the strategy engine's ranking. The list looks like Blizzard's auction lists (same
+    last, and the sort is kept until you reload. The
+    list starts in the strategy engine's ranking (most proceeds first). The list looks like Blizzard's auction lists (same
     border, background, column header buttons, row stripes and highlight).
     - The tab is added the way LibAHTab (used by Auctionator) does it, which avoids
       taint: it isn't added to Blizzard's tab list. With Auctionator installed, it's
       created through LibAHTab so the tabs line up.
-  - `/fah strategy` prints the top 5 of each in chat; `/fah strategy
-    resale|vendor|sell` one kind.
-- **Market tab**: a "Market" tab after Deals, laid out like Blizzard's Sell view (its
+  - `/fah strategy` prints the top 5 in chat.
+- **Market tab**: a "Market" tab after Sell from bags, laid out like Blizzard's Sell view (its
   panels, backgrounds and borders sit exactly on the Sell view's). Search for an item
   with the search box, which is where the Buy view has its own (the only way to pick
   one; with several matches, click one in the list).
@@ -149,8 +143,8 @@ Features so far:
       or under a day of data; high (green) with 8+ scans in the last 3 days and 3+
       days of data; medium (yellow) in between. With low confidence the figures that
       rest on the history (volatility, trend, sales, sell-through, days of supply,
-      supply) are grayed. The Deals lists show the confidence in their tooltips,
-      Resale leaves low-confidence items out, Sell from bags notes them ("few data").
+      supply) are grayed. The Sell from bags list shows the confidence in its tooltips
+      and notes low confidence ("few data").
   - Right panel (where the Sell view lists auctions, same background): a 30-day graph
     of the daily lowest price (gold), daily highest (gray), the market value (blue)
     and estimated sales per day (gray bars), with price and day labels. The refresh
@@ -197,7 +191,7 @@ Features so far:
       and the expected deposit loss.
     - Vendor: what a vendor pays for it (a floor) and sells it for (a ceiling; learned
       at merchants).
-  - **Ledger tab**: a "Ledger" tab after Market, built like the Deals list, with your
+  - **Ledger tab**: a "Ledger" tab after Market, built like the Sell from bags list, with your
     own results (for all your characters on the realm and faction; kept 90 days):
     - Sales: sold for (after the 5% cut), cost and profit. The cost is first in, first
       out: a sale uses up your oldest purchases of the item made before it; units with
@@ -218,7 +212,7 @@ Features so far:
   - Only items a scan has seen can be found. The graph uses the daily summaries for
     older days and the scan detail for the last 3; between changes the last price
     carries over.
-  - Added the same taint-free way as the Deals tab (`Tabs.lua`).
+  - Added the same taint-free way as the Sell from bags tab (`Tabs.lua`).
 
 ## Development notes
 

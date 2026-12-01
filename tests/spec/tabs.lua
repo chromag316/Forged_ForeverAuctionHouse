@@ -175,7 +175,7 @@ eq(tab ~= nil, true, "tab button created")
 eq(tab.template, "AuctionHouseFrameDisplayModeTabTemplate", "Blizzard tab template")
 eq(tab.points[1][2], AuctionsTab, "anchored after the last Blizzard tab")
 eq(#AuctionHouseFrame.Tabs, 3, "not added to Blizzard's tab list")
-eq(tab.text, "Deals", "tab text")
+eq(tab.text, "Sell from bags", "tab text")
 eq(panel.shown, false, "panel hidden at first")
 
 -- click: Blizzard view cleared, tabs deselected, ours selected, panel shown
@@ -186,9 +186,9 @@ tab.scripts.OnClick()
 eq(type(calls[#calls]), "table", "SetDisplayMode called"); eq(#calls[#calls], 0, "with an empty mode")
 eq(rawget(AuctionHouseFrame, "displayMode"), nil, "displayMode cleared")
 eq(selected[BuyTab], false, "Blizzard tabs deselected"); eq(selected[tab], true, "Strategy tab selected")
-eq(AuctionHouseFrame.title, "Deals", "window title")
+eq(AuctionHouseFrame.title, "Sell from bags", "window title")
 eq(panel.shown, true, "panel shown")
--- rows filled with resale suggestions
+-- rows filled with suggestions for the items in your bags
 local inset
 for _, f in ipairs(created) do if f.template == "NineSlicePanelTemplate" and f.parent == panel.list then inset = f end end
 eq(inset ~= nil, true, "border is a NineSlicePanelTemplate like Blizzard's")
@@ -229,7 +229,7 @@ local function under(f, root) while type(f) == "table" do if f == root then retu
 for _, f in ipairs(created) do if f.template == "AuctionHouseTableHeaderStringTemplate" and under(f, panel) then headers[#headers + 1] = f end end
 eq(#headers, 6, "6 Blizzard header buttons (Item + 5 columns)")
 eq(headers[1].text, "Item", "first header")
-eq(headers[2].text, "Buy at", "resale column header")
+eq(headers[2].text, "Count", "first column header")
 eq(type(headers[2].scripts.OnClick), "function", "header click sorts")
 -- headers sit above the bordered list area (Blizzard's 19 px offset)
 eq(headers[1].parent.parent, panel.list, "header row on the list, above the border")
@@ -244,39 +244,33 @@ eq(refreshBtn.parent, panel, "refresh button on the panel")
 eq(refreshBtn.points[1][2], list, "refresh anchored to the list's top right")
 eq(refreshBtn.points[1][4], -4, "RefreshFrame x offset -4")
 eq(refreshBtn.points[1][5], 24, "RefreshFrame y offset 34, button in the 20-high frame's middle")
--- type tabs: Blizzard's top tab template, first at (52, -43), selected via PanelTemplates (the Deals panel's)
+-- type tabs: one list, so its one type tab is hidden; the list keeps its place under it
 local typeTabs = {}
 for _, f in ipairs(created) do if f.template == "AuctionHouseFrameTopTabTemplate" and f.parent and f.parent.parent == panel then typeTabs[#typeTabs + 1] = f end end
-eq(#typeTabs, 3, "3 type tabs from Blizzard's top tab template")
-eq(typeTabs[1].text, "Resale", "first tab"); eq(typeTabs[3].text, "Sell from bags", "last tab")
-eq(typeTabs[1].points[1][2], AuctionHouseFrame, "first tab placed on the AH window")
+eq(#typeTabs, 1, "1 type tab from Blizzard's top tab template")
+eq(typeTabs[1].text, "Sell from bags", "its label")
+eq(panel.typeTabs.shown, false, "type tabs hidden with one type")
+eq(typeTabs[1].points[1][2], AuctionHouseFrame, "tab placed on the AH window")
 eq(typeTabs[1].points[1][4], 52, "x like Blizzard's Auctions sub-tab"); eq(typeTabs[1].points[1][5], -43, "y like Blizzard's")
-eq(typeTabs[2].points[1][2], typeTabs[1], "next tab after the previous")
 eq(list.points[1][2], typeTabs[1], "list top right under the tabs"); eq(list.points[1][5], 1, "1 below the tabs' bottom")
 eq(list.points[1][4], 4 - 52, "list 4 in from the window's left")
-eq(tabIndex[typeTabs[1].parent], 1, "Resale tab selected")
-typeTabs[2].scripts.OnClick()
-eq(tabIndex[typeTabs[1].parent], 2, "clicking Vendor selects it")
-typeTabs[1].scripts.OnClick()
 eq(panel.summary.points[1][2], moneyBorder, "summary in the bottom bar after the money display")
 eq(panel.summary.text:find("items tracked", 1, true) ~= nil, true, "summary text: " .. tostring(panel.summary.text))
-eq(rows[1].data and rows[1].data.key, "100:0", "first row is the resale item")
+eq(rows[1].data and rows[1].data.key, "100:0", "first row is the bag item")
 eq(rows[1].name.text, "|cffffffffCloth|r", "item name colored by quality")
-eq(rows[1].cells[1].text, "9c", "buy column")
--- clicking a row opens Blizzard's buy view for the item
+eq(tostring(rows[1].cells[1].text), "20", "count column")
+-- OpenInBuyView (Ledger rows) opens Blizzard's buy view for the item
 ns.Market.Data().items["100:0"].lvl = 0
-rows[1].scripts.OnClick(rows[1])
+ns.StrategyTab.OpenInBuyView({ key = "100:0" })
 eq(selectedResult ~= nil, true, "SelectBrowseResult called")
 eq(selectedResult.itemKey.itemID, 100, "item key for the row's item")
 eq(selectedResult.minPrice, 9, "lowest price passed as minPrice")
 selectedResult = nil
 keyInfoLoaded = false
-rows[1].scripts.OnClick(rows[1])
+ns.StrategyTab.OpenInBuyView({ key = "100:0" })
 eq(selectedResult, nil, "not called while the item's info is loading")
 keyInfoLoaded = true
--- Sell from bags: a click opens Blizzard's sell view with the item
-ns.StrategyTab.SetType("sell")
-eq(rows[1].data and rows[1].data.key, "100:0", "sell row for the bag item")
+-- a click opens Blizzard's sell view with the item
 rows[1].scripts.OnClick(rows[1])
 eq(postedLocation ~= nil, true, "SetPostItem called")
 eq(postedLocation.bag, 0, "bag of the item"); eq(postedLocation.slot, 3, "slot of the item")
@@ -291,7 +285,8 @@ bagSlots[5] = nil
 postedLocation = nil
 rows[1].scripts.OnClick(rows[1])
 eq(postedLocation, nil, "item not in bags: nothing opened")
-ns.StrategyTab.SetType("resale")
+bagSlots[3] = { itemID = 100, hyperlink = "|Hitem:100::|h[Cloth]|h", stackCount = 20 }
+ns.StrategyTab.SetType("sell")
 eq(rows[1].shown, true, "row shown"); eq(rows[2], nil, "only rows for elements")
 eq(rows[1].stripe.shown, true, "odd row striped")
 eq(#scrollBox.provider.items, 1, "all suggestions in the data provider")
@@ -299,14 +294,16 @@ eq(rawget(scrollBox, "retain"), nil, "first draw starts at the top")
 ns.StrategyTab.Refresh()
 eq(scrollBox.retain, "retain", "a refresh keeps the scroll position")
 
--- switch type: vendor has none -> empty text
-ns.StrategyTab.SetType("vendor")
-eq(rows[1].shown, false, "vendor: no rows")
+-- empty bags -> empty text
+bagSlots[3] = nil
+ns.StrategyTab.Refresh()
+eq(rows[1].shown, false, "empty bags: no rows")
 eq(panel.empty.shown, true, "empty message shown")
-eq(panel.empty.text:find("No suggestions yet", 1, true) ~= nil, true, "empty message text")
+eq(panel.empty.text:find("Nothing in your bags", 1, true) ~= nil, true, "empty message text")
 eq(panel.empty.points[1][2], scrollBox, "ResultsText TOP relative to the ScrollBox"); eq(panel.empty.points[1][5], -45, "45 below its top")
 eq(panel.empty.points[2][4], 45, "ResultsText LEFT x=45"); eq(panel.empty.points[3][4], -67, "ResultsText RIGHT x=-67")
-ns.StrategyTab.SetType("resale")
+bagSlots[3] = { itemID = 100, hyperlink = "|Hitem:100::|h[Cloth]|h", stackCount = 20 }
+ns.StrategyTab.Refresh()
 eq(panel.empty.shown, false, "empty message hidden with results")
 
 -- a Blizzard tab click hides the panel and deselects ours
@@ -317,9 +314,9 @@ eq(selected[tab], false, "Strategy tab deselected")
 tab.scripts.OnClick()
 eq(panel.shown, true, "own click keeps panel shown")
 
--- Market tab: after Deals, own panel, switching between our tabs
+-- Market tab: after Sell from bags, own panel, switching between our tabs
 eq(mtab ~= nil, true, "Market tab created")
-eq(mtab.points[1][2], tab, "Market tab anchored after Deals")
+eq(mtab.points[1][2], tab, "Market tab anchored after Sell from bags")
 eq(#AuctionHouseFrame.Tabs, 3, "still not in Blizzard's tab list")
 mtab.scripts.OnClick()
 eq(mpanel.shown, true, "Market panel shown")

@@ -51,7 +51,8 @@
      relist at market value after the 5% auction cut and deposit), vendor (buy below
      vendor sell price), and what to sell from your bags.
 2. ~~**New tab**~~ Done (`StrategyTab.lua`, added the way LibAHTab does it), named
-   **Deals**. In Blizzard's auction house window, next to Buy, Sell and Auctions.
+   **Deals**; later the Resale and Vendor lists were removed and it became the
+   **Sell from bags** tab (one list, no type tabs). In Blizzard's auction house window, next to Buy, Sell and Auctions.
    Its panel shows market statistics and suggests the most profitable buy and sell
    orders for the current market.
    - First check how Auctionator adds tabs to this window on Forever: adding a tab
