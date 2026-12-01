@@ -103,11 +103,11 @@ Features so far:
   - Per item it works out the current price and quantity, the market value, estimated
     sales per day (quantity drops between scans; at least 6 hours of data), the price
     trend (last 24 hours vs. the two days before) and volatility.
-  - **Sell from bags** suggestions: your items with a price just under the lowest listing
+  - **Sell From Bags** suggestions: your items with a price just under the lowest listing
     (or the market value), expected proceeds after the 5% auction house cut (the deposit
     is refunded when an auction sells, so it's only a cost for listings that don't), and
     whether the market is high or rising.
-  - **Sell from bags tab**: a "Sell from bags" tab after Blizzard's Buy/Sell/Auctions tabs. A market summary
+  - **Sell From Bags tab**: a "Sell From Bags" tab after Blizzard's Buy/Sell/Auctions tabs. A market summary
     (items tracked, listed, with sales data, time of the last full scan) shows in the
     window's bottom bar, and the panel shows the suggestions as a list; hover a row for the item tooltip,
     click it to open Blizzard's sell view with the item in it. All suggestions are in one scrolling list
@@ -123,16 +123,16 @@ Features so far:
     last, and the sort is kept until you reload. The
     list starts in the strategy engine's ranking (highest estimated value first). The list looks like Blizzard's auction lists (same
     border, background, column header buttons, row stripes and highlight).
-    - Columns: Quantity (all stacks in your bags), Sells for (the market value per
-      unit), List price (per unit), Estimated value (what they all bring at that price
-      after the cut) and notes. Lines beside the portrait explain the notes: high (the
+    - Columns: Quantity (all stacks in your bags), Price (the market value per unit),
+      List Price (per unit), Estimated Value (what they all bring at that price after
+      the cut) and notes. Lines beside the portrait explain the notes: high (the
       lowest listing is 10% or more above market value), rising (the 24-hour price
       trend is up 5% or more), few data (little price history behind the numbers).
     - The tab is added the way LibAHTab (used by Auctionator) does it, which avoids
       taint: it isn't added to Blizzard's tab list. With Auctionator installed, it's
       created through LibAHTab so the tabs line up.
   - `/fah strategy` prints the top 5 in chat.
-- **Market tab**: a "Market" tab after Sell from bags, laid out like Blizzard's Sell view (its
+- **Market tab**: a "Market" tab after Sell From Bags, laid out like Blizzard's Sell view (its
   left panel sits exactly on the Sell view's; the right one is as tall). Search for an
   item with the search box at the window's top left (the only way to pick one; with
   several matches, click one in the list).
@@ -153,7 +153,7 @@ Features so far:
       or under a day of data; high (green) with 8+ scans in the last 3 days and 3+
       days of data; medium (yellow) in between. With low confidence the figures that
       rest on the history (volatility, trend, sales, sell-through, days of supply,
-      supply) are grayed. The Sell from bags list shows the confidence in its tooltips
+      supply) are grayed. The Sell From Bags list shows the confidence in its tooltips
       and notes low confidence ("few data").
   - Right panel (where the Sell view lists auctions, same background): a 30-day graph
     of the daily lowest price (gold), daily highest (gray), the market value (blue)
@@ -203,12 +203,12 @@ Features so far:
       and the expected deposit loss.
     - Vendor: what a vendor pays for it (a floor) and sells it for (a ceiling; learned
       at merchants).
-  - **Ledger tab**: a "Ledger" tab after Market, built like the Sell from bags list, with your
+  - **Ledger tab**: a "Ledger" tab after Market, built like the Sell From Bags list, with your
     own results (for all your characters on the realm and faction; kept 90 days):
-    - Sales: sold for (after the 5% cut) and per item.
-    - Purchases: bought for (in total) and per item.
+    - Sales: Price (sold for, after the 5% cut) and Unit Price.
+    - Purchases: Price (bought for, in total) and Unit Price.
     - Expired: expired and cancelled auctions (the tooltip says which), with an
-      estimate of the deposit lost (the deposit for the sell view's selected duration).
+      estimate of the Deposit Loss (the deposit for the sell view's selected duration).
     - Each list ends with how long ago, right-aligned under an untitled header.
     - The bottom bar: the last 30 days' sales and spending. Click a row to open the
       item in Blizzard's buy view.
@@ -220,7 +220,7 @@ Features so far:
   - Only items a scan has seen can be found. The graph uses the daily summaries for
     older days and the scan detail for the last 3; between changes the last price
     carries over.
-  - Added the same taint-free way as the Sell from bags tab (`Tabs.lua`).
+  - Added the same taint-free way as the Sell From Bags tab (`Tabs.lua`).
 
 ## Development notes
 

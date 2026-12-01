@@ -52,7 +52,7 @@
      vendor sell price), and what to sell from your bags.
 2. ~~**New tab**~~ Done (`StrategyTab.lua`, added the way LibAHTab does it), named
    **Deals**; later the Resale and Vendor lists were removed and it became the
-   **Sell from bags** tab (one list, no type tabs). In Blizzard's auction house window, next to Buy, Sell and Auctions.
+   **Sell From Bags** tab (one list, no type tabs). In Blizzard's auction house window, next to Buy, Sell and Auctions.
    Its panel shows market statistics and suggests the most profitable buy and sell
    orders for the current market.
    - First check how Auctionator adds tabs to this window on Forever: adding a tab
@@ -74,7 +74,7 @@
    - The item is picked with a search box in the tab (only).
 
 4. ~~**Deals list: click an item to buy it.**~~ Done and confirmed in game (buying works).
-   `StrategyTab.OpenInBuyView` calls `AuctionHouseFrame:SelectBrowseResult`; Sell from bags
+   `StrategyTab.OpenInBuyView` calls `AuctionHouseFrame:SelectBrowseResult`; Sell From Bags
    rows open Blizzard's sell view instead (`OpenInSellView`, `AuctionHouseFrame:SetPostItem`).
    Clicking a row takes you to Blizzard's buy panel for that item (the commodity or item
    buy view, as if you'd clicked it in Blizzard's browse results).
@@ -138,7 +138,7 @@ left after costs. In order; 1-4 mostly use data already collected.
      auctions (recorded when posting).
 
 7. ~~**Data confidence**~~ Done (`Market.Confidence`; the Data row's level, grayed
-   figures, Deals tooltips, Resale skips low, Sell from bags notes "few data")
+   figures, Deals tooltips, Resale skips low, Sell From Bags notes "few data")
    (Forever: many items have little history). Already shown: the
    Market tab's Data row (scans and days), the order book's age, faint Timing bars
    with fewer than 2 scans. To do:

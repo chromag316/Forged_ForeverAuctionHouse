@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- "Ledger" tab in Blizzard's auction house window: your own results
--- (Ledger.lua), in the Sell from bags tab's list (ListTab.lua):
+-- (Ledger.lua), in the Sell From Bags tab's list (ListTab.lua):
 --   Sales      sold for (after the cut), the unit price
 --   Purchases  paid each and in all
 --   Expired    expired and cancelled auctions, with the deposit lost (an
@@ -88,19 +88,19 @@ local COLUMNS = {
     -- right edge.
     sales = {
         { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
-        { "Sold for", 120, "RIGHT", function(r) return Money(r.net) end, "net" },
-        { "Per item", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
+        { "Price", 120, "RIGHT", function(r) return Money(r.net) end, "net" },
+        { "Unit Price", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
         { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
     purchases = {
         { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
-        { "Bought for", 120, "RIGHT", function(r) return Money(r.total) end, "total" },
-        { "Per item", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
+        { "Price", 120, "RIGHT", function(r) return Money(r.total) end, "total" },
+        { "Unit Price", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
         { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
     expired = {
         { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
-        { "Deposit lost", 120, "RIGHT", function(r) return r.deposit and ("~" .. Money(r.deposit)) or "---" end, "deposit" },
+        { "Deposit Loss", 120, "RIGHT", function(r) return r.deposit and ("~" .. Money(r.deposit)) or "---" end, "deposit" },
         { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
 }

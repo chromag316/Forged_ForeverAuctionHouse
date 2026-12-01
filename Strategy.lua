@@ -10,7 +10,7 @@ local _, ns = ...
 -- The deposit is refunded when an auction sells, so it isn't counted as a
 -- cost here; it's only lost on listings that don't sell.
 --
--- The Sell from bags tab (StrategyTab.lua) shows them; /fah strategy prints
+-- The Sell From Bags tab (StrategyTab.lua) shows them; /fah strategy prints
 -- the top suggestions in chat.
 
 local Strategy = {}
@@ -123,7 +123,7 @@ end
 
 ns:RegisterCommand("strategy", "- top sell from bags suggestions", function()
     local list = Strategy.Sell()
-    ns:Print(("Sell from bags (%d):"):format(#list))
+    ns:Print(("Sell From Bags (%d):"):format(#list))
     for i = 1, math.min(SHOW, #list) do
         ns:Print("  " .. Line(list[i]))
     end

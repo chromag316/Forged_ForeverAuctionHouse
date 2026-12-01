@@ -1,10 +1,10 @@
 local _, ns = ...
 
--- "Sell from bags" tab in Blizzard's auction house window
+-- "Sell From Bags" tab in Blizzard's auction house window
 -- (the strategy engine's suggestions; the tab was called "Deals" and
 -- "Strategy" before)
 --
--- A "Sell from bags" tab after Blizzard's Buy/Sell/Auctions tabs. Its panel
+-- A "Sell From Bags" tab after Blizzard's Buy/Sell/Auctions tabs. Its panel
 -- shows a market summary and the strategy engine's suggestions for the
 -- items in your bags (Strategy.lua). The list itself is ListTab.lua's; the
 -- tab is added by Tabs.lua (LibAHTab's taint-free approach).
@@ -13,7 +13,7 @@ local StrategyTab = {}
 ns.StrategyTab = StrategyTab
 
 local TAB_ID = "Strategy"
-local TAB_TEXT = "Sell from bags"
+local TAB_TEXT = "Sell From Bags"
 
 ------------------------------------------------------------------------
 -- Columns
@@ -26,9 +26,9 @@ local function Money(c) return c and ns.FormatMoney(c) or "" end
 local COLUMNS = {
     sell = {
         { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
-        { "Sells for", 110, "RIGHT", function(r) return Money(r.value) end, "value" },
-        { "List price", 110, "RIGHT", function(r) return Money(r.price) end, "price" },
-        { "Estimated value", 120, "RIGHT", function(r) return Money(r.proceeds) end, "proceeds" },
+        { "Price", 110, "RIGHT", function(r) return Money(r.value) end, "value" },
+        { "List Price", 110, "RIGHT", function(r) return Money(r.price) end, "price" },
+        { "Estimated Value", 120, "RIGHT", function(r) return Money(r.proceeds) end, "proceeds" },
         { "", 70, "RIGHT", function(r)
             local notes = {}
             if r.high then notes[#notes + 1] = "high" end
@@ -40,7 +40,7 @@ local COLUMNS = {
 }
 
 local TYPES = {
-    { "sell", "Sell from bags", function() return ns.Strategy.Sell() end },
+    { "sell", "Sell From Bags", function() return ns.Strategy.Sell() end },
 }
 
 ------------------------------------------------------------------------
@@ -155,7 +155,7 @@ StrategyTab.RedrawNames = tab.RedrawNames
 StrategyTab.Select = function(...) return tab.Select(...) end
 
 ------------------------------------------------------------------------
--- /fah layout debug: what the Sell from bags list copied from Blizzard's list, and
+-- /fah layout debug: what the Sell From Bags list copied from Blizzard's list, and
 -- every visible frame/texture of the auction house window in the bottom
 -- strip right of the money display.
 ------------------------------------------------------------------------
@@ -207,7 +207,7 @@ function StrategyTab.LayoutDebug()
     for _, region in ipairs({ frame:GetRegions() }) do Check(region, 0) end
 end
 
-ns:RegisterCommand("layout", "debug - show what the Sell from bags list copies from Blizzard's", function()
+ns:RegisterCommand("layout", "debug - show what the Sell From Bags list copies from Blizzard's", function()
     StrategyTab.LayoutDebug()
 end)
 

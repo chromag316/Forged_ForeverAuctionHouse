@@ -147,7 +147,7 @@ eq(sell[1].high, false, "9 vs value 20 is not high")
 -- command prints the sell from bags suggestions
 SlashCmdList.FORGEDFOREVERAH("strategy")
 local all = table.concat(printed, "\n")
-eq(all:find("Sell from bags (", 1, true) ~= nil, true, "command section")
+eq(all:find("Sell From Bags (", 1, true) ~= nil, true, "command section")
 -- checked prices from item searches
 local comm, itemRes, full = {}, {}, true
 C_AuctionHouse.GetNumCommoditySearchResults = function() return #comm end

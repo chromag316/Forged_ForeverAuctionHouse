@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Addon tabs in Blizzard's auction house window (Sell from bags, Market, Ledger)
+-- Addon tabs in Blizzard's auction house window (Sell From Bags, Market, Ledger)
 --
 -- Works like LibAHTab (the library Auctionator uses; MIT,
 -- github.com/TheMouseNest/LibAHTab), which avoids taint:

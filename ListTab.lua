@@ -4,7 +4,7 @@ local _, ns = ...
 -- the Auctions/Bids tabs on Blizzard's Auctions page; hidden with one type), a list built like
 -- Blizzard's item lists (headers that sort, a virtual scroll list), a
 -- refresh button and a summary line in the window's bottom bar. Used by the
--- Sell from bags tab (StrategyTab.lua) and the Ledger tab (LedgerTab.lua).
+-- Sell From Bags tab (StrategyTab.lua) and the Ledger tab (LedgerTab.lua).
 --
 -- ns.NewListTab(spec) -> tab
 --   spec.id, spec.text      tab ID and label (Tabs.lua)
