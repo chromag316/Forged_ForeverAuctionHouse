@@ -97,7 +97,7 @@ function ns.AddTooltipLines(tooltip, link)
             AddPriceLine(tooltip, "Market", Money(value))
         end
         if settings.daily then
-            local today = History.MarketValue(key)
+            local today = History.Today(key)
             AddPriceLine(tooltip, "Today", Money(today) .. Percent(today, value))
         end
     end

@@ -1,49 +1,74 @@
 local _, ns = ...
 
--- Price history (same model as aux)
+-- Price history: one low price per item per day, and a market value from
+-- the last days' lows.
 --
--- * daily_min_buyout: the lowest unit buyout seen today.
--- * At midnight, today's minimum becomes a data point (up to 11 are kept).
--- * Value = weighted median of the data points, each weighted .99^(days older
---   than the newest). With no data points yet, it is today's minimum.
+-- While Blizzard's auction house window searches, the lowest unit buyout of
+-- each item it sees is kept as the item's low for today. When a new day
+-- starts (local midnight), yesterday's low joins the item's list of daily
+-- lows, newest first, at most KEEP_DAYS of them.
 --
--- Prices are recorded passively from the searches Blizzard's auction house
--- window makes: browse results (lowest price per item), and item / commodity
--- searches (individual auctions). Nothing is queried by this file.
+-- Market value: the median of the daily lows, where a low counts a little
+-- less for each day it is older than the newest one (DECAY per day): sort
+-- the lows by price and take the first one at which half of the total
+-- weight is reached. Before the first day is over, today's low is the value.
 --
--- Stored per realm and faction in ForgedForeverAuctionHouseDB.history:
---   history["Realm|Faction"]["itemID:suffix"] =
---       { next_push = time, daily_min_buyout = copper?, data_points = { {value, time}, ... } }
+-- Prices come only from the searches Blizzard's window makes: browse results
+-- (lowest price per item) and item / commodity searches (the single
+-- auctions). Nothing here sends a query.
+--
+-- Saved per realm and faction:
+--   ForgedForeverAuctionHouseDB.history["Realm|Faction"]["itemID:suffix"] = {
+--     day   = day number of `low`,
+--     low   = today's lowest unit buyout (copper) or nil,
+--     lows  = { { day, copper }, ... },   -- earlier days, newest first
+--   }
+-- Day numbers count local calendar days (History.Day). Records saved by
+-- versions before 1.0.0 are converted at login.
 
 local History = {}
 ns.History = History
 
-local MAX_DATA_POINTS = 11
-local DAY = 60 * 60 * 24
+local KEEP_DAYS = 11
+local DECAY = 0.99
+local SECONDS_PER_DAY = 24 * 60 * 60
 
 ns.DEFAULTS.history = {}
 
-local valueCache = {}
-local data -- this realm/faction's records, set at login
+local records       -- this realm and faction's records (set at login)
+local cache = {}    -- key -> { day = day number, value = copper }
 
-ns:Listen("LOGIN", function()
-    local key = ns.RealmFactionKey()
-    ns.db.history[key] = ns.db.history[key] or {}
-    data = ns.db.history[key]
-end)
+------------------------------------------------------------------------
+-- Days
+------------------------------------------------------------------------
+
+-- Seconds the local clock is ahead of UTC at time `t`.
+local function UtcOffset(t)
+    local localTime = date("*t", t)
+    local utcTime = date("!*t", t)
+    localTime.isdst = false
+    return time(localTime) - time(utcTime)
+end
+
+-- The local calendar day of time `t` (default: now) as a number; one apart
+-- for consecutive days.
+function History.Day(t)
+    t = t or time()
+    return math.floor((t + UtcOffset(t)) / SECONDS_PER_DAY)
+end
 
 ------------------------------------------------------------------------
 -- Item keys
 ------------------------------------------------------------------------
 
--- History key "itemID:suffix" from an auction house ItemKey table.
+-- "itemID:suffix" from an auction house ItemKey table.
 function History.KeyFromItemKey(itemKey)
     if not itemKey or not itemKey.itemID then return end
     return itemKey.itemID .. ":" .. (itemKey.itemSuffix or 0)
 end
 
--- History key from an item link or item string:
--- item:itemID:enchant:gem1:gem2:gem3:gem4:suffixID:...
+-- "itemID:suffix" from an item link or item string
+-- (item:itemID:enchant:gem1:gem2:gem3:gem4:suffixID:...).
 function History.KeyFromLink(link)
     if type(link) ~= "string" then return end
     local itemString = link:match("item:([%-%d:]*)")
@@ -61,132 +86,148 @@ end
 -- Records
 ------------------------------------------------------------------------
 
-local nextPush = 0
-local function NextPush()
-    if time() > nextPush then
-        local d = date("*t")
-        d.hour, d.min, d.sec = 24, 0, 0
-        nextPush = time(d)
-    end
-    return nextPush
-end
-
-local function PushRecord(record)
-    if record.daily_min_buyout then
-        table.insert(record.data_points, 1, { value = record.daily_min_buyout, time = record.next_push })
-        while #record.data_points > MAX_DATA_POINTS do
-            table.remove(record.data_points)
+-- Moves a finished day's low into the list of daily lows.
+local function CloseDay(record, today)
+    if record.day and record.day < today then
+        if record.low then
+            table.insert(record.lows, 1, { record.day, record.low })
+            for i = #record.lows, KEEP_DAYS + 1, -1 do record.lows[i] = nil end
         end
+        record.day, record.low = today, nil
     end
-    record.next_push, record.daily_min_buyout = NextPush(), nil
 end
 
--- The record for `key`, rolled over to today. Created only if `create`.
-local function ReadRecord(key, create)
-    if not data or not key then return end
-    local record = data[key]
+-- `key`'s record, its day closed if a new one has started; nil if there is
+-- none (a new one is made when `make` is set).
+local function Get(key, make)
+    if not records or not key then return end
+    local today = History.Day()
+    local record = records[key]
     if not record then
-        if not create then return end
-        record = { next_push = NextPush(), data_points = {} }
-        data[key] = record
+        if not make then return end
+        record = { day = today, lows = {} }
+        records[key] = record
     end
-    if record.next_push <= time() then
-        PushRecord(record)
-        valueCache[key] = nil
+    if record.day ~= today then
+        CloseDay(record, today)
+        cache[key] = nil
     end
     return record
 end
 
-local function WeightedMedian(list)
-    table.sort(list, function(a, b) return a.value < b.value end)
-    local weight = 0
-    for _, entry in ipairs(list) do
-        weight = weight + entry.weight
-        if weight >= .5 then return entry.value end
+-- Records saved before 1.0.0 ({ next_push, daily_min_buyout, data_points })
+-- in the current layout. A point's time was the midnight that ended its day.
+local function Convert(old)
+    local record = { lows = {} }
+    for _, point in ipairs(old.data_points or {}) do
+        if point.value and point.time then
+            record.lows[#record.lows + 1] = { History.Day(point.time - 1), point.value }
+        end
     end
+    record.day = old.next_push and History.Day(old.next_push - 1) or History.Day()
+    record.low = old.daily_min_buyout
+    return record
+end
+
+ns:Listen("LOGIN", function()
+    local realmKey = ns.RealmFactionKey()
+    ns.db.history[realmKey] = ns.db.history[realmKey] or {}
+    records = ns.db.history[realmKey]
+    for key, record in pairs(records) do
+        if record.data_points or record.next_push then records[key] = Convert(record) end
+    end
+    wipe(cache)
+end)
+
+-- The weighted median of `lows` ({ day, copper }, newest first).
+local function MarketValue(lows)
+    local newest = lows[1][1]
+    local weighted, half = {}, 0
+    for i, entry in ipairs(lows) do
+        local weight = DECAY ^ (newest - entry[1])
+        weighted[i] = { price = entry[2], weight = weight }
+        half = half + weight / 2
+    end
+    table.sort(weighted, function(a, b) return a.price < b.price end)
+    local sum = 0
+    for _, w in ipairs(weighted) do
+        sum = sum + w.weight
+        if sum >= half then return w.price end
+    end
+    return weighted[#weighted].price
 end
 
 ------------------------------------------------------------------------
 -- Public API
 ------------------------------------------------------------------------
 
--- Records a unit buyout price seen for an item.
+-- Notes a unit buyout seen for an item today.
 function History.Observe(key, unitPrice)
     if not key or not unitPrice or unitPrice <= 0 then return end
-    local record = ReadRecord(key, true)
-    if record and unitPrice < (record.daily_min_buyout or math.huge) then
-        record.daily_min_buyout = unitPrice
-        valueCache[key] = nil
+    local record = Get(key, true)
+    if record and (not record.low or unitPrice < record.low) then
+        record.low = unitPrice
+        cache[key] = nil
     end
 end
 
--- Historical value (copper per unit), or nil if never seen.
+-- The item's market value (copper per unit), or nil if it was never seen.
 function History.Value(key)
-    local cached = valueCache[key]
-    if cached and cached.next_push > time() then return cached.value end
-    local record = ReadRecord(key, false)
+    local today = History.Day()
+    local hit = cache[key]
+    if hit and hit.day == today then return hit.value end
+    local record = Get(key, false)
     if not record then return end
     local value
-    local points = record.data_points
-    if #points > 0 then
-        local total, weighted = 0, {}
-        for _, point in ipairs(points) do
-            local weight = .99 ^ math.floor((points[1].time - point.time) / DAY + .5)
-            total = total + weight
-            weighted[#weighted + 1] = { value = point.value, weight = weight }
-        end
-        for _, entry in ipairs(weighted) do entry.weight = entry.weight / total end
-        value = WeightedMedian(weighted)
-    else
-        value = record.daily_min_buyout
-    end
-    valueCache[key] = { value = value, next_push = record.next_push }
+    if #record.lows > 0 then value = MarketValue(record.lows) else value = record.low end
+    cache[key] = { day = today, value = value }
     return value
 end
 
 -- Today's lowest unit buyout, or nil.
-function History.MarketValue(key)
-    local record = ReadRecord(key, false)
-    return record and record.daily_min_buyout
+function History.Today(key)
+    local record = Get(key, false)
+    return record and record.low
 end
 
-function History.DataPoints(key)
-    local record = ReadRecord(key, false)
-    return record and record.data_points or {}
+-- Earlier days' lows, newest first: { { day, copper }, ... }.
+function History.Lows(key)
+    local record = Get(key, false)
+    return record and record.lows or {}
 end
 
 function History.Count()
     local n = 0
-    for _ in pairs(data or {}) do n = n + 1 end
+    for _ in pairs(records or {}) do n = n + 1 end
     return n
 end
 
 function History.Clear()
-    if data then wipe(data) end
-    wipe(valueCache)
+    if records then wipe(records) end
+    wipe(cache)
 end
 
 ------------------------------------------------------------------------
--- Recording from Blizzard's searches
+-- Prices from Blizzard's searches
 ------------------------------------------------------------------------
 
-local function ObserveBrowseResults(results)
+local function FromBrowseResults(results)
     for _, result in ipairs(results or {}) do
         History.Observe(History.KeyFromItemKey(result.itemKey), result.minPrice)
     end
 end
 
--- A new browse search (first page): the full list so far.
+-- A new browse search (its first page): the whole list so far.
 ns:On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", function()
-    ObserveBrowseResults(C_AuctionHouse.GetBrowseResults())
+    FromBrowseResults(C_AuctionHouse.GetBrowseResults())
 end)
 
--- Further pages: only the added rows.
+-- Later pages: only the rows they add.
 ns:On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", function(addedResults)
-    ObserveBrowseResults(addedResults)
+    FromBrowseResults(addedResults)
 end)
 
-local function ObserveCommodity(itemID)
+local function FromCommoditySearch(itemID)
     local lowest
     for i = 1, C_AuctionHouse.GetNumCommoditySearchResults(itemID) do
         local result = C_AuctionHouse.GetCommoditySearchResultInfo(itemID, i)
@@ -197,23 +238,23 @@ local function ObserveCommodity(itemID)
     History.Observe(itemID .. ":0", lowest)
 end
 
-ns:On("COMMODITY_SEARCH_RESULTS_UPDATED", ObserveCommodity)
-ns:On("COMMODITY_SEARCH_RESULTS_ADDED", ObserveCommodity)
+ns:On("COMMODITY_SEARCH_RESULTS_UPDATED", FromCommoditySearch)
+ns:On("COMMODITY_SEARCH_RESULTS_ADDED", FromCommoditySearch)
 
-local function ObserveItem(itemKey)
+local function FromItemSearch(itemKey)
     local lowest
     for i = 1, C_AuctionHouse.GetNumItemSearchResults(itemKey) do
         local result = C_AuctionHouse.GetItemSearchResultInfo(itemKey, i)
         if result and result.buyoutAmount and result.buyoutAmount > 0 then
-            local unit = math.ceil(result.buyoutAmount / math.max(1, result.quantity or 1))
-            if not lowest or unit < lowest then lowest = unit end
+            local each = math.ceil(result.buyoutAmount / math.max(1, result.quantity or 1))
+            if not lowest or each < lowest then lowest = each end
         end
     end
     History.Observe(History.KeyFromItemKey(itemKey), lowest)
 end
 
-ns:On("ITEM_SEARCH_RESULTS_UPDATED", ObserveItem)
-ns:On("ITEM_SEARCH_RESULTS_ADDED", ObserveItem)
+ns:On("ITEM_SEARCH_RESULTS_UPDATED", FromItemSearch)
+ns:On("ITEM_SEARCH_RESULTS_ADDED", FromItemSearch)
 
 ------------------------------------------------------------------------
 -- /fah value <item>, /fah history [clear]
@@ -230,9 +271,8 @@ ns:RegisterCommand("value", "<item link or ID> - show recorded prices", function
     end
     local itemID = tonumber(key:match("^(%d+)"))
     local name = (args:find("|H") and args) or GetItemInfo(itemID) or ("item " .. itemID)
-    local points = History.DataPoints(key)
     ns:Print(("%s  value: %s  today: %s  (%d days of history)"):format(
-        name, ns.FormatMoney(History.Value(key)), ns.FormatMoney(History.MarketValue(key)), #points))
+        name, ns.FormatMoney(History.Value(key)), ns.FormatMoney(History.Today(key)), #History.Lows(key)))
 end)
 
 ns:RegisterCommand("history", "[clear] - number of items recorded, or clear them", function(args)

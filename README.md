@@ -268,7 +268,12 @@ tooltip is for a stack.
 
 Developed by Chromag316. Questions, bugs and ideas: chromag316@gmail.com.
 
+## License
+
+[MIT](LICENSE), © 2026 Chromag316.
+
 ## Credits
 
-Based on [aux](https://github.com/shirsig/aux-addon) by shirsig and the Turtle WoW fork
-[OldManAlpha/aux-addon](https://github.com/OldManAlpha/aux-addon), via Forged Auction House.
+Inspired by [aux](https://github.com/shirsig/aux-addon) by shirsig and the Turtle WoW fork
+[OldManAlpha/aux-addon](https://github.com/OldManAlpha/aux-addon), via Forged Auction House:
+the market value method and the % colors follow aux. The code is this addon's own.

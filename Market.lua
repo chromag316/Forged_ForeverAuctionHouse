@@ -294,7 +294,7 @@ function Market.Stats(key, now)
     now = now or time()
     local stats = {
         value = ns.History.Value(key),
-        today = ns.History.MarketValue(key),
+        today = ns.History.Today(key),
     }
     local item = data and data.items[key]
     if not item or #item.s == 0 then return stats end

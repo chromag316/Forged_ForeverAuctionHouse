@@ -182,7 +182,7 @@ eq(panel.shown, false, "panel hidden at first")
 -- click: Blizzard view cleared, tabs deselected, ours selected, panel shown
 local data = ns.Market.Data()
 data.items["100:0"] = { s = { { now - 12 * 3600, 10, 50 }, { now - 3600, 9, 35 } }, d = {} }
-ns.db.history["Realm|Alliance"]["100:0"] = { next_push = now + 86400, data_points = { { value = 20, time = now - 86400 } } }
+ns.db.history["Realm|Alliance"]["100:0"] = { day = ns.History.Day(), lows = { { ns.History.Day() - 1, 20 } } }
 tab.scripts.OnClick()
 eq(type(calls[#calls]), "table", "SetDisplayMode called"); eq(#calls[#calls], 0, "with an empty mode")
 eq(rawget(AuctionHouseFrame, "displayMode"), nil, "displayMode cleared")

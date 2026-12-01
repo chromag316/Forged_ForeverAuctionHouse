@@ -89,7 +89,8 @@ eq(l100[2], 9, "lowest price across item levels"); eq(l100[3], 35, "summed quant
 ns.History.Value = realValue
 -- stats
 -- earlier days of price history: market value 20 (today's minimum is 9)
-ns.db.history["Realm|Alliance"]["100:0"].data_points = { { value = 20, time = now - DAY }, { value = 20, time = now - 2 * DAY } }
+local today = ns.History.Day()
+ns.db.history["Realm|Alliance"]["100:0"].lows = { { today - 1, 20 }, { today - 2, 20 } }
 local s = M.Stats("100:0")
 eq(s.price, 9, "current price"); eq(s.quantity, 35, "current quantity"); eq(s.listed, true, "listed")
 eq(s.value, 20, "market value from history")

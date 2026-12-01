@@ -116,7 +116,7 @@ serveMore()
 eq(ns.FullScan.IsScanning(), false, "finished after last page")
 eq(printed[#printed]:match("Full scan complete: 300 items %(%d+s%)$") ~= nil, true, "summary printed: " .. tostring(printed[#printed]))
 eq(button.text, "Full Scan", "label reset")
-eq(ns.History.MarketValue("3001:0"), 11, "page 3 prices recorded")
+eq(ns.History.Today("3001:0"), 11, "page 3 prices recorded")
 
 -- 2. stop button
 sent = {}

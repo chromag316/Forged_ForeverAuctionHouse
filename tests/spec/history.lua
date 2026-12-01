@@ -36,28 +36,63 @@ local H = ns.History
 eq(type(ForgedForeverAuctionHouseDB.history["Realm|Alliance"]), "table", "db created per realm/faction")
 
 fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
-eq(H.MarketValue("2589:0"), 120, "browse recorded")
-eq(H.MarketValue("15210:1182"), 50000, "browse suffix key")
+eq(H.Today("2589:0"), 120, "browse recorded")
+eq(H.Today("15210:1182"), 50000, "browse suffix key")
 fire("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", { {itemKey = {itemID = 2589}, minPrice = 100} })
-eq(H.MarketValue("2589:0"), 100, "added page lowers min")
+eq(H.Today("2589:0"), 100, "added page lowers min")
 fire("COMMODITY_SEARCH_RESULTS_UPDATED", 2770)
-eq(H.MarketValue("2770:0"), 250, "commodity lowest")
+eq(H.Today("2770:0"), 250, "commodity lowest")
 fire("ITEM_SEARCH_RESULTS_UPDATED", {itemID = 15210, itemSuffix = 1182})
-eq(H.MarketValue("15210:1182"), 900, "item unit price from 1800/2")
+eq(H.Today("15210:1182"), 900, "item unit price from 1800/2")
 eq(H.Value("2770:0"), 250, "value = today without points")
 
 now = now + 86400 * 1.5
-eq(H.MarketValue("2770:0"), nil, "rolled over")
-eq(#H.DataPoints("2770:0"), 1, "data point")
+eq(H.Today("2770:0"), nil, "rolled over")
+eq(#H.Lows("2770:0"), 1, "data point")
 eq(H.Value("2770:0"), 250, "value from point")
 
 eq(H.KeyFromLink("|cff1eff00|Hitem:15210:0:0:0:0:0:1182:0|h[x]|h|r"), "15210:1182", "link suffix")
 eq(H.KeyFromLink("|Hitem:2589::::::::60|h[Linen Cloth]|h"), "2589:0", "link empty fields")
 
+-- market value: weighted median of the daily lows, older days counting less
+local today = H.Day()
+eq(H.Day(now + 86400) - today, 1, "consecutive days are one apart")
+local rec = ForgedForeverAuctionHouseDB.history["Realm|Alliance"]["2770:0"]
+rec.lows = { { today - 1, 100 }, { today - 2, 300 }, { today - 3, 200 } }
+H.Observe("2770:0", 999) -- clears the cached value
+eq(H.Value("2770:0"), 200, "median of 100, 200, 300")
+rec.lows = { { today - 1, 100 }, { today - 40, 300 } }
+H.Observe("2770:0", 998)
+eq(H.Value("2770:0"), 100, "a much older low weighs less")
+rec.lows = { { today - 1, 300 }, { today - 2, 100 } }
+H.Observe("2770:0", 997)
+eq(H.Value("2770:0"), 300, "the newer day weighs a little more")
+-- at most 11 days kept
+rec.lows = {}
+for i = 1, 11 do rec.lows[i] = { today - i, i } end
+now = now + 86400
+eq(#H.Lows("2770:0"), 11, "still 11 after a new day")
+eq(H.Lows("2770:0")[1][2], 997, "yesterday's low first")
+eq(H.Today("2770:0"), nil, "nothing today yet")
+
+-- records saved by older versions are converted at login
+local pushAt = now - 86400 -- an old day's end, before today
+local old = { next_push = pushAt, daily_min_buyout = 70,
+  data_points = { { value = 60, time = pushAt - 86400 }, { value = 50, time = pushAt - 2 * 86400 } } }
+ForgedForeverAuctionHouseDB.history["Realm|Alliance"]["999:0"] = old
+fire("PLAYER_LOGIN")
+local conv = ForgedForeverAuctionHouseDB.history["Realm|Alliance"]["999:0"]
+eq(conv.data_points, nil, "old fields gone"); eq(conv.next_push, nil, "no next_push")
+eq(conv.low, 70, "the old day's low converted")
+local lows = H.Lows("999:0")
+eq(conv.low, nil, "the old day closed on read")
+eq(#lows, 3, "old low and points kept"); eq(lows[1][2], 70, "yesterday's low first")
+eq(lows[1][1] - lows[2][1], 1, "one day apart"); eq(lows[3][2], 50, "oldest last")
+
 SlashCmdList.FORGEDFOREVERAH("value 2770")
 eq(printed[#printed]:find("2770") ~= nil or printed[#printed]:find("item") ~= nil, true, "value command prints")
 SlashCmdList.FORGEDFOREVERAH("history")
-eq(printed[#printed]:find("3 items") ~= nil, true, "history count")
+eq(printed[#printed]:find("4 items") ~= nil, true, "history count")
 SlashCmdList.FORGEDFOREVERAH("history clear")
 eq(H.Count(), 0, "cleared")
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILURES\n"))
