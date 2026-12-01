@@ -8,6 +8,9 @@ local _, ns = ...
 --   Market:           historical value (price history)        on by default
 --   Today:            today's lowest price and % of value      off
 --   Vendor Buy:       vendor buy price (learned at merchants)  off
+--   In mailbox:       bought, waiting in the mailbox           on
+--                     (Transit.lua; other characters' count
+--                     in parentheses)
 --
 -- Blizzard's own "Sell Price: <money>" line (the stack's total) becomes
 -- "Vendor:" with one item's price on the right, so all prices
@@ -20,6 +23,7 @@ ns.DEFAULTS.tooltip = {
     value = true,
     daily = false,
     vendor_buy = false,
+    mailbox = true,
     align_sell_price = true,
 }
 
@@ -104,6 +108,15 @@ function ns.AddTooltipLines(tooltip, link)
             AddPriceLine(tooltip, "Vendor Buy" .. (limited and " (limited)" or ""), Money(price))
         end
     end
+
+    if settings.mailbox and ns.Transit then
+        local mine, others = ns.Transit.Count(itemID)
+        if mine > 0 or others > 0 then
+            local text = tostring(mine)
+            if others > 0 then text = text .. (" (+%d on other characters)"):format(others) end
+            AddPriceLine(tooltip, "In mailbox", text)
+        end
+    end
 end
 
 local function OnItemTooltip(tooltip, data)
@@ -163,6 +176,7 @@ local OPTIONS = {
     { "market", "value", "market value (price history)" },
     { "daily", "daily", "today's lowest price" },
     { "vendor buy", "vendor_buy", "vendor buy price" },
+    { "mailbox", "mailbox", "items you bought waiting in the mailbox" },
     { "sell price", "align_sell_price", "show Blizzard's sell price as a Vendor: line" },
 }
 

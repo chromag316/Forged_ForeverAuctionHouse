@@ -149,10 +149,9 @@ left after costs. In order; 1-4 mostly use data already collected.
    - Deals: low-confidence suggestions marked (or left out), so a deal based on one
      scan doesn't look as good as one based on a week.
 
-8. **In transit** (idea, not started): purchases on their way to the mailbox. Note
-   each purchase per character (Ledger.lua already knows when one succeeds) and clear
-   it when its "Auction won" mail is read; show what's waiting (a tooltip or a small
-   frame, Blizzard templates). Decide what it shows before building it.
+8. ~~**In transit**~~ Done (`Transit.lua`; an "In mailbox" tooltip line): purchases
+   per character, matched to their "Auction won" mails when the mailbox opens and
+   cleared when the item is taken; other characters' count in parentheses.
 
 Not doing: a per-item Ledger summary in the Market tab, a comparison of an item's
 random-suffix variants, a long-term trend or before/after view.

@@ -31,7 +31,8 @@ local _, ns = ...
 -- (named fields.) Kept 90 days; purchases nobody sold within 90 days are
 -- dropped too (most likely used, vendored or destroyed).
 --
--- The internal message LEDGER_CHANGED says something was recorded.
+-- The internal message LEDGER_CHANGED says something was recorded;
+-- PURCHASED (key, quantity) that a purchase went through (Transit.lua).
 
 local Ledger = {}
 ns.Ledger = Ledger
@@ -189,7 +190,10 @@ ns:On("COMMODITY_PURCHASE_SUCCEEDED", function()
         if ok then total = amount end
     end
     quote = nil
-    if itemID and qty then Ledger.AddPurchase(itemID .. ":0", qty, total) end
+    if itemID and qty then
+        ns:Fire("PURCHASED", itemID .. ":0", qty) -- Transit.lua: on its way to the mailbox
+        Ledger.AddPurchase(itemID .. ":0", qty, total)
+    end
 end)
 
 -- Purchases: other items. Their search results give each auction's item
@@ -224,7 +228,10 @@ function Ledger.OnPurchaseCompleted(auctionID)
     if not (buyout and buyout.auctionID == auctionID and buyout.buyout) then return end
     local a, amount = auctions[auctionID], buyout.buyout
     buyout = nil
-    if a then Ledger.AddPurchase(a.key, a.qty, amount, a.link) end
+    if a then
+        ns:Fire("PURCHASED", a.key, a.qty)
+        Ledger.AddPurchase(a.key, a.qty, amount, a.link)
+    end
 end
 ns:On("AUCTION_HOUSE_PURCHASE_COMPLETED", Ledger.OnPurchaseCompleted)
 

@@ -58,9 +58,14 @@ Features so far:
   - **Today**: today's lowest price and its % of the market value.
   - **Vendor Buy**: vendor buy price, learned when you open a merchant window
     ("limited" if the merchant's stock is limited).
+  - **In mailbox**: how many you bought that wait in the mailbox (on by default;
+    shown only when there are some). Your other characters on the realm and faction
+    are added in parentheses ("3 (+2 on other characters)"). A purchase counts at
+    once; when you open the mailbox the "Auction won" mails take over, and taking the
+    item clears it. A purchase never seen in the mailbox is dropped after an hour.
   - `/fah tooltip` lists the lines with their on/off state; `/fah tooltip <line>`
     toggles one (`sell price` for the Vendor relabel, `market`, `daily`,
-    `vendor buy`).
+    `vendor buy`, `mailbox`).
 
 - **% of market value in Blizzard's lists**: each price in the auction house lists also
   shows its percentage of the item's market value (price history), colored as in aux:

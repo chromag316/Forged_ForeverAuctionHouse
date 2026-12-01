@@ -55,6 +55,8 @@ local function near(a, b, msg) if not a or math.abs(a - b) > 0.01 then fails = f
 
 local L = ns.Ledger
 local data = L.Data()
+local purchased = {}
+ns:Listen("PURCHASED", function(key, qty) purchased[#purchased + 1] = key .. " x" .. qty end)
 eq(type(data.buys), "table", "ledger set up per realm and faction")
 
 -- purchases: a commodity, when the server confirms (the last quote's price)
@@ -67,6 +69,7 @@ eq(#data.buys, 1, "commodity purchase recorded")
 local b1 = data.buys[1]
 eq(b1.key, "100:0", "its key"); eq(b1.qty, 20, "quantity"); eq(b1.total, 100, "price from the quote")
 eq(b1.name, "Cloth", "name"); eq(b1.left, 20, "all unsold"); eq(b1.char, "Tester", "character")
+eq(purchased[1], "100:0 x20", "PURCHASED fired for the commodity")
 -- without a quote: the dialog's price
 AuctionHouseFrame.BuyDialog = { itemID = 100, quantity = 2, PriceFrame = { GetAmount = function() return 14 end } }
 fire("COMMODITY_PURCHASE_SUCCEEDED")
@@ -86,6 +89,7 @@ fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 8)
 eq(#data.buys, 2, "a bid isn't a purchase")
 fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 7)
 eq(#data.buys, 2, "the same buyout isn't counted twice")
+eq(#purchased, 3, "PURCHASED once per purchase, not for bids"); eq(purchased[3], "200:0 x1", "PURCHASED for the buyout")
 
 -- mail: a sale invoice, cost first in, first out
 now = start

@@ -150,7 +150,21 @@ eq(_G["FakeTipTextRight" .. vi].text, "20c", "vendor buy price text")
 eq(_G["FakeTipTextLeft" .. mi].color[1], 1, "market label still white")
 eq(_G["FakeTipTextRight" .. mi].color[1], 1, "market price still white")
 
+-- in mailbox (Transit.lua): on by default; others' count in parentheses
+ns.Transit = { Count = function(id)
+  if id == 2589 then return 3, 0 elseif id == 9999 then return 0, 2 end
+  return 0, 0
+end }
+has(tip(2589, 5), "In mailbox: => 3", "mailbox count")
+has(tip(9999, 1), "In mailbox: => 0 (+2 on other characters)", "other characters' count")
+SlashCmdList.FORGEDFOREVERAH("tooltip mailbox")
+eq(tip(2589, 5):find("In mailbox", 1, true), nil, "mailbox line off")
+SlashCmdList.FORGEDFOREVERAH("tooltip mailbox")
+ns.Transit = nil
+eq(tip(2589, 5):find("In mailbox", 1, true), nil, "nothing in transit: no line")
+
 SlashCmdList.FORGEDFOREVERAH("tooltip")
 has(printed[#printed], "sell price", "list shows sell price option")
-has(printed[#printed - 3], "market", "list shows market option")
+has(printed[#printed - 1], "mailbox", "list shows mailbox option")
+has(printed[#printed - 4], "market", "list shows market option")
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILURES\n"))
