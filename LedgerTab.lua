@@ -2,10 +2,11 @@ local _, ns = ...
 
 -- "Ledger" tab in Blizzard's auction house window: your own results
 -- (Ledger.lua), in the Sell From Bags tab's list (ListTab.lua):
---   Sales      sold for (after the cut), the unit price
---   Purchases  paid each and in all
---   Expired    expired and cancelled auctions, with the deposit lost (an
+--   Sales      Price (sold for, after the cut), Unit Price
+--   Purchases  Price (bought for, in total), Unit Price
+--   Expired    expired and cancelled auctions, with the Deposit Loss (an
 --              estimate: the client's deposit for the sell view's duration)
+-- Each list ends with an untitled "n days ago" column.
 -- The bottom bar sums up the last 30 days.
 
 local LedgerTab = {}

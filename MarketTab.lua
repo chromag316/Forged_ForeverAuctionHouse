@@ -943,7 +943,7 @@ local function BuildRight(frame, left)
         PlaySound(SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB or 841)
         MarketTab.SetView(name)
     end
-    for i, t in ipairs({ { "history", "Price History (30 days)" }, { "timing", "Timing" } }) do
+    for i, t in ipairs({ { "history", "Price History" }, { "timing", "Timing" } }) do
         local d = CreateFrame("Button", nil, right)
         d.left = d:CreateTexture(nil, "ARTWORK")
         d.left:SetAtlas("auctionhouse-selltab-left", true)

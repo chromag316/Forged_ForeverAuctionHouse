@@ -1,7 +1,8 @@
 # Forged Forever Auction House
 
-There is no separate window. Everything is added to Blizzard's auction house UI,
-one feature at a time.
+Market data, price suggestions and your own trading results inside Blizzard's
+auction house window on WoW Forever. There is no separate window: everything is
+added to Blizzard's auction house UI, in its own look.
 
 ## Install
 
@@ -9,24 +10,22 @@ Copy the `Forged_ForeverAuctionHouse` folder to
 `World of Warcraft\_forever_\Interface\AddOns\`. Restart the client (a new addon
 folder needs a full restart) and enable the addon at character select.
 
-## Status
+Commands start with `/fah` (`/fah` alone lists them).
 
-Features so far:
+## Pages
 
-- **Price history**: while you use Blizzard's auction house, the lowest unit buyout of
-  every item that appears in a search is recorded for the day. That covers browse
-  results, and the individual auctions when you open an item. At midnight the day's
-  minimum becomes a data point (up to 11 are kept). An item's **value** is the weighted
-  median of those points, newer days weighing more (as in aux). Data is kept per realm
-  and faction.
-  - `/fah value <item>`: shift-click an item (or give an item ID) to see its value,
-    today's minimum and days of history.
-  - `/fah history`: how many items are recorded; `/fah history clear` clears them.
-- **Full Scan**: a button at the bottom right of Blizzard's Buy view. It searches the
-  whole auction house (an empty search) and loads every page as fast as the server's
-  rate limit allows. Price history records every item's lowest price, and the pages
-  show up in Blizzard's results list as they arrive. Progress is shown at the bottom,
-  right after your money, and the end message is also printed in chat.
+The addon adds three tabs after Blizzard's Buy, Sell and Auctions: **Sell From
+Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
+
+### Buy page
+
+![Buy page](screenshot-1.png)
+
+- **Full Scan**: a button at the bottom right. It searches the whole auction house
+  (an empty search) and loads every page as fast as the server's rate limit allows.
+  Every item's lowest price goes into the price history, and the pages show up in
+  Blizzard's results list as they arrive. Progress is shown at the bottom, right
+  after your money; the end message is also printed in chat.
   - While starting: `Rate limited. Waiting before starting...` (the server's rate
     limit isn't ready yet), then `Waiting for server response...` until the first page.
   - Progress: `Scanning... (1,180 of ~1,830 items)`. The total is an estimate from the
@@ -39,107 +38,84 @@ Features so far:
     `Stopped: Server timeout`, `Stopped: Server error`.
   - It stops when the list is complete, when you click **Stop Scan**, open an item,
     start your own search or change tabs, or when the auction house closes.
-  - **Auto scan**: a scan also starts by itself shortly after the auction house opens
-    on the Buy view. Opening an item or going to Sell or Auctions pauses it, and it
-    starts over when you're back on the Buy view (prices already recorded are kept).
-    Your own search, Stop, a server error or timeout, or one completed auto scan end
-    auto scanning until you open the auction house again.
-  - The **Auto scan** checkbox left of the Full Scan button turns it on or off (on by
-    default, saved). Turning it on takes effect the next time you open the auction
-    house; turning it off also stops a running auto scan.
   - A scan only gives the lowest price per item, not every auction. Forever's
     `ReplicateItems` ("get all") does nothing, so a paged search is the only way.
-- **Tooltip lines**: price lines on every item tooltip: label on the left, price on
-  the right, in the tooltip's standard font and Blizzard's coins. Prices are for one
-  item, also when the tooltip is for a stack.
-  - **Vendor**: Blizzard's own "Sell Price:" line, relabeled "Vendor:" with one
-    item's sell price on the right (on by default).
-  - **Market**: historical value from price history (on by default).
-  - **Today**: today's lowest price and its % of the market value.
-  - **Vendor Buy**: vendor buy price, learned when you open a merchant window
-    ("limited" if the merchant's stock is limited).
-  - **In mailbox**: how many you bought that wait in the mailbox (on by default;
-    shown only when there are some). Your other characters on the realm and faction
-    are added in parentheses ("3 (+2 on other characters)"). A purchase counts at
-    once; when you open the mailbox the "Auction won" mails take over, and taking the
-    item clears it. A purchase never seen in the mailbox is dropped after an hour.
-  - `/fah tooltip` lists the lines with their on/off state; `/fah tooltip <line>`
-    toggles one (`sell price` for the Vendor relabel, `market`, `daily`,
-    `vendor buy`, `mailbox`).
+- **Auto scan**: a scan also starts by itself shortly after the auction house opens
+  on the Buy page. Opening an item or going to Sell or Auctions pauses it, and it
+  starts over when you're back (prices already recorded are kept). Your own search,
+  Stop, a server error or timeout, or one completed auto scan end auto scanning until
+  you open the auction house again. The **Auto scan** checkbox left of the Full Scan
+  button turns it on or off (on by default, saved); turning it off also stops a
+  running auto scan.
+- **% of market value**: every price in the auction house lists also shows its
+  percentage of the item's market value, colored as in aux: blue under 50%, green
+  under 80%, yellow under 110%, orange under 135%, red above. Nothing is shown for
+  items without a market value yet. `/fah percent` turns it on or off.
+  - Browse results: the lowest price, in the left part of the Price column.
+  - Commodity auctions: right after the unit price, right-aligned so the numbers line
+    up. Item auctions: right after the buyout per item.
+- **Experimental: sortable % column.** `/fah percent column` (then `/reload`) moves
+  the % into its own column (untitled header) right after Price in the browse results,
+  as in the screenshot. Click its header to sort by % (low to high, high to low, back
+  to the server's order). Pages that arrive later are sorted in; a new search or a
+  click on one of Blizzard's headers ends the % sort. Off by default: it writes into
+  Blizzard's own table and results, which can make the client block buying
+  ("Interface action failed because of an AddOn"). If buying fails, turn it off again
+  with `/fah percent column` and `/reload`.
 
-- **% of market value in Blizzard's lists**: each price in the auction house lists also
-  shows its percentage of the item's market value (price history), colored as in aux:
-  blue under 50%, green under 80%, yellow under 110%, orange under 135%, red above.
-  - Browse results: the lowest price, shown in the left part of the Price column.
-  - Commodity auctions: the unit price, shown right after the price, right-aligned so
-    the numbers line up, in the same font as the quantity numbers.
-  - Item auctions: the buyout per item, shown the same way right after the buyout price.
-  - The commodity and item auction lists on the Sell view (the auctions of the item
-    you're posting) show it the same way.
-  - Nothing is shown for items without a market value yet.
+### Sell page
 
-- **Sell view: % of value**: right of the Unit Price input on Blizzard's sell form
-  (`SellInfo.lua`), the price you entered as a % of the item's market value (colored
-  like the lists). Nothing is added to Blizzard's form itself (it posts auctions, a
-  restricted call): the text is on the addon's own frame and only reads the form.
-  - `/fah percent` turns it on or off.
-  - **Experimental: sortable % column.** `/fah percent column` (then `/reload`) adds a
-    % column (untitled header) right after Price in the browse results. Click its header to sort by %
-    (low to high, high to low, back to the server's order). Pages that arrive later are
-    sorted in; a new search or a click on one of Blizzard's headers ends the % sort.
-    Off by default: it writes into Blizzard's own table and results, which can make the
-    client block buying ("Interface action failed because of an AddOn"). If buying
-    fails, turn it off again with `/fah percent column` and `/reload`.
+![Sell page with the % of market value](screenshot-2.png)
 
-- **Strategy engine**: market statistics from your scans and price suggestions for your bags.
-  - Every scan stores, per item, the lowest price and quantity available (only when
-    something changed). After a completed scan, items that disappeared get quantity 0.
-    Detail is kept for 3 days, then folded into daily summaries kept for 30 days.
-  - **Checked prices**: a scan's prices get old fast (cheap listings, vendor deals
-    especially, are bought within minutes). When you open an item in Blizzard's buy view
-    (from any list or anywhere), its exact lowest price and quantity replace the
-    scan's until the next scan sees the item.
-    The sales, trend and volatility figures still come from scans only.
-  - Per item it works out the current price and quantity, the market value, estimated
-    sales per day (quantity drops between scans; at least 6 hours of data), the price
-    trend (last 24 hours vs. the two days before) and volatility.
-  - **Sell From Bags** suggestions: your items with a price just under the lowest listing
-    (or the market value), expected proceeds after the 5% auction house cut (the deposit
-    is refunded when an auction sells, so it's only a cost for listings that don't), and
-    whether the market is high or rising.
-  - **Sell From Bags tab**: a "Sell From Bags" tab after Blizzard's Buy/Sell/Auctions tabs. A market summary
-    (items tracked, listed, with sales data, time of the last full scan) shows in the
-    window's bottom bar, and the panel shows the suggestions as a list; hover a row for the item tooltip,
-    click it to open Blizzard's sell view with the item in it. All suggestions are in one scrolling list
-    with a scroll bar, like Blizzard's Buy list (mouse wheel or drag the bar). It refreshes
-    when opened and after each scan (the refresh button recalculates from stored data;
-    it doesn't ask the server). A row's tooltip says how old its price is ("Price from
-    scan 6 min ago" or "Price checked just now"). Item names are stored with the market data; an
-    item the client hasn't loaded yet shows as a gray `item:ID` until its name arrives,
-    then the row updates by itself. Names are shown as in Blizzard's Buy list: items
-    with a random suffix have their full name ("Birchwood Maul of the Eagle"), gear has
-    its level, so each variant is its own row with its own name. Click a column header to sort by it (once
-    ascending, again descending, with Blizzard's sort arrow); rows without a value go
-    last, and the sort is kept until you reload. The
-    list starts in the strategy engine's ranking (highest estimated value first). The list looks like Blizzard's auction lists (same
-    border, background, column header buttons, row stripes and highlight).
-    - Columns: Quantity (all stacks in your bags), Price (the suggested price per
-      unit), its % of the market value (untitled, colored as in the Buy view),
-      Estimated Value (what they all bring at that price after the cut) and notes. Lines beside the portrait explain the notes: high (the
-      lowest listing is 10% or more above market value), rising (the 24-hour price
-      trend is up 5% or more), few data (little price history behind the numbers).
-    - The tab is added the way LibAHTab (used by Auctionator) does it, which avoids
-      taint: it isn't added to Blizzard's tab list. With Auctionator installed, it's
-      created through LibAHTab so the tabs line up.
-  - `/fah strategy` prints the top 5 in chat.
-- **Market tab**: a "Market" tab after Sell From Bags, laid out like Blizzard's Sell view (its
-  left panel sits exactly on the Sell view's; the right one is as tall). Search for an
-  item with the search box at the window's top left (the only way to pick one; with
-  several matches, click one in the list).
-  - Left panel (where the Sell view has its item and price inputs): the item, then rows
-    in four groups: price (lowest now and how many are listed, market value, today's
-    lowest, volatility, the 24-hour trend), demand (below), the order book and the
-    competition (below).
+- Right of the Unit Price input: the price you entered as a % of the item's market
+  value, colored like the lists. Nothing is added to Blizzard's form itself (it posts
+  auctions, a restricted call): the text is on the addon's own frame and only reads
+  the form.
+- The auctions of the item you're posting (the list on the right) show their % of
+  market value too.
+
+### Sell From Bags
+
+![Sell From Bags](screenshot-3.png)
+
+Price suggestions for what's in your bags.
+
+- **Columns**:
+  - Quantity: all unbound stacks of the item in your bags.
+  - Price: the suggested price per item, 1 copper under the lowest listing (or the
+    market value when nothing is listed).
+  - % (untitled): that price as a % of the market value, colored as on the Buy page.
+  - Estimated Value: what they all bring at that price after the 5% cut. The deposit
+    isn't counted: it's refunded when an auction sells.
+  - Notes (untitled), explained beside the portrait: **high** (the lowest listing is
+    10% or more above market value), **rising** (the 24-hour price trend is up 5% or
+    more), **few data** (little price history behind the numbers).
+- The list starts with the highest Estimated Value. Click a column header to sort by
+  it (once ascending, again descending, with Blizzard's sort arrow); rows without a
+  value go last, and the sort is kept until you reload.
+- Hover a row for the item tooltip and how old its price is ("Price from scan 6 min
+  ago" or "Price checked just now"). Click a row to open Blizzard's Sell page with the
+  item in it.
+- The bottom bar sums up the market data: items tracked, listed, with sales data,
+  and the time of the last full scan.
+- It refreshes when opened, when your bags change and after each scan. The refresh
+  button recalculates from your bags and the stored prices; it doesn't ask the server.
+- Item names are shown as in Blizzard's Buy list: items with a random suffix have
+  their full name ("Birchwood Maul of the Eagle"), gear has its level, so each variant
+  is its own row. An item the client hasn't loaded yet shows as a gray `item:ID` until
+  its name arrives.
+- `/fah strategy` prints the top 5 in chat.
+
+### Market
+
+![Market page: Price History](screenshot-4.png)
+
+Everything about one item. Search for it with the search box at the top left (with
+several matches, click one in the list). Only items a scan has seen can be found.
+
+- **Left panel**, in four groups:
+  - **Price**: lowest now and how many are listed, market value, today's lowest,
+    volatility, the 24-hour trend.
   - **Demand**:
     - Sales: estimated sold per day. "Sold" means listings that disappeared between
       scans, which includes auctions that expired or were cancelled, so it's an upper
@@ -147,80 +123,124 @@ Features so far:
     - Sell-through: that as a share of what's listed now ("54% per day").
     - Days of supply: how long what's listed would last at that pace ("1.9 days"),
       marked green "(fast)" under 2 days and red "(slow)" over 14.
-    - Data: what the figures rest on: completed scans since the item was first seen
-      (scan times are kept for 3 days) and days of data, and the data confidence
-      ("6 scans, 2.0 days (medium)"): low (red) without a market value, under 3 scans
-      or under a day of data; high (green) with 8+ scans in the last 3 days and 3+
-      days of data; medium (yellow) in between. With low confidence the figures that
-      rest on the history (volatility, trend, sales, sell-through, days of supply,
-      supply) are grayed. The Sell From Bags list shows the confidence in its tooltips
-      and notes low confidence ("few data").
-  - Right panel (where the Sell view lists auctions, same background): a 30-day graph
-    of the daily lowest price (gold), daily highest (gray), the market value (blue)
-    and estimated sales per day (gray bars), with price and day labels. The refresh
-    button above it asks the server for the item's listings again.
-  - **Order book**: when an item is shown, the tab asks the server for its listings
-    (the same search Blizzard's buy view sends; waits for the rate limit, not while a
-    scan runs) and shows:
-    - how many are listed below market value and what buying them all costs;
-    - the wall: the first price with at least 10% (and 20+) of the listed quantity,
-      where a new listing would end up;
-    - how old the order book is (bottom left).
-    Opening the item in Blizzard's buy view updates it too. Gear: the item level the
-    lists use. Kept for the session only.
+    - Data: completed scans since the item was first seen and days of data, with the
+      data confidence ("6 scans, 2.0 days (medium)"): low (red) without a market
+      value, under 3 scans or under a day of data; high (green) with 8+ scans in the
+      last 3 days and 3+ days of data; medium (yellow) in between. With low
+      confidence the figures that rest on the history are grayed.
+  - **Order book**: when an item is shown, the page asks the server for its listings
+    (the same search Blizzard's Buy page sends; it waits for the rate limit, and not
+    while a scan runs):
+    - Below value: how many are listed below market value and what buying them all
+      costs.
+    - Wall: the first price with at least 10% (and 20+) of the listed quantity, where
+      a new listing would end up.
+    - How old the order book is (bottom left). Opening the item in Blizzard's Buy page
+      updates it too. Kept for the session only.
   - **Competition** (from the same search):
     - Sellers, you included: for stackable items "4 to 23 at 17 prices" (the server
-      sends one row per price, which says how many sellers it has but names only some,
-      so it's a range: at least the most sellers in one row, at most all rows' sellers
-      added up; one number when it's exact), for other items "4 (17 auctions)";
+      sends one row per price with a seller count but names only some, so it's a
+      range; one number when it's exact), for other items "4 (17 auctions)".
     - Your listings: how many you have at your lowest price, and whether that's the
-      cheapest (green; a tie counts) or undercut (red) by how many of others' units;
-    - Supply: the quantity listed now vs. the average over the last 7 days, with the
-      difference in %. The average is time-weighted (a quantity counts for as long as it
-      was listed) and uses daily averages for days older than 3; with less than 7
-      days of data it covers what there is (the Sales row shows how many days).
-  - **Timing** (the right panel's "Timing" tab; "Price History" switches back; the
-    tabs look like the Sell view's "Create Auction" tab: the selected one joins the
-    panel with gold text, the other sits behind its border with white text):
-    - 7-day and 30-day average of the daily lowest price, with today's price vs. it
-      ("50c (now +20%)"; "over 3 days" while there's less data than the period).
-    - The lowest price by time of day (3-hour blocks, your local time) and by day of
-      week, as bars around the item's usual level: green below it (a time to buy),
-      red above (a time to sell); faint with fewer than 2 scans behind them. Below:
-      when it's cheapest and when the most is listed.
-    - Collected by every scan (starting with the version that added it): the price relative to the market
-      value (so a trend doesn't look like a time pattern) and the quantity, per item.
-      Older scans count less (half every 10 days); nothing older than 30 days.
-  - **Profit after costs** (under the graph):
-    - Flip margin: buying at the lowest price and reselling at market value, after the
-      5% cut, per unit and in % of the buy price (green a profit, red a loss).
-    - Deposit: per unit, from the client's own calculation for the duration Blizzard's
-      sell view has selected. Stackable items by item; other items only while you
-      have one in your bags. With sales data, the expected loss: the deposit is
-      refunded on a sale, so what's lost is the deposit times the chance the auction
-      doesn't sell within the duration (from the sell-through rate).
-    - Break-even buy: the most you can pay to resell at market value, after the cut
-      and the expected deposit loss.
-    - Vendor: what a vendor pays for it (a floor) and sells it for (a ceiling; learned
-      at merchants).
-  - **Ledger tab**: a "Ledger" tab after Market, built like the Sell From Bags list, with your
-    own results (for all your characters on the realm and faction; kept 90 days):
-    - Sales: Price (sold for, after the 5% cut) and Unit Price.
-    - Purchases: Price (bought for, in total) and Unit Price.
-    - Expired: expired and cancelled auctions (the tooltip says which), with an
-      estimate of the Deposit Loss (the deposit for the sell view's selected duration).
-    - Each list ends with how long ago, right-aligned under an untitled header.
-    - The bottom bar: the last 30 days' sales and spending. Click a row to open the
-      item in Blizzard's buy view.
-    - Recorded: purchases when they go through in Blizzard's buy views (stackable items
-      when the server confirms, other items when a buyout completes; bids aren't
-      purchases); sales from the "Auction successful" mails and expired or cancelled
-      auctions from their mails, read when you open your mailbox (a sale whose mail you
-      never open isn't seen). Nothing is bought, posted or taken from the mail.
-  - Only items a scan has seen can be found. The graph uses the daily summaries for
-    older days and the scan detail for the last 3; between changes the last price
-    carries over.
-  - Added the same taint-free way as the Sell From Bags tab (`Tabs.lua`).
+      cheapest (green; a tie counts) or undercut (red) by how many of others' units.
+    - Supply: the quantity listed now vs. the time-weighted average over the last 7
+      days, with the difference in %.
+- **Right panel**, two tabs:
+  - **Price History**: a 30-day graph of the daily lowest price (gold), daily highest
+    (gray), the market value (blue) and estimated sales per day (gray bars). Older
+    days come from the daily summaries, the last 3 from the scan detail; between
+    changes the last price carries over.
+  - **Timing** (below).
+  - The refresh button above the panel asks the server for the item's listings again.
+- **Profit after costs** (under both tabs):
+  - Flip margin: buying at the lowest price and reselling at market value, after the
+    5% cut, per item and in % of the buy price (green a profit, red a loss).
+  - Deposit: per item, from the client's own calculation for the duration Blizzard's
+    Sell page has selected (other items than stackables only while you have one in
+    your bags). With sales data, the expected loss: the deposit is refunded on a sale,
+    so what's lost is the deposit times the chance the auction doesn't sell.
+  - Break-even buy: the most you can pay to resell at market value, after the cut and
+    the expected deposit loss.
+  - Vendor: what a vendor pays for it (a floor) and sells it for (a ceiling; learned
+    at merchants).
+
+![Market page: Timing](screenshot-5.png)
+
+- **Timing**:
+  - 7-day and 30-day average of the daily lowest price, with today's price vs. it
+    ("50c (now +20%)"; "over 3 days" while there's less data than the period).
+  - The lowest price by time of day (3-hour blocks, your local time) and by day of
+    week, as bars around the item's usual level: green below it (a time to buy), red
+    above (a time to sell); faint with fewer than 2 scans behind them. Below: when
+    it's cheapest and when the most is listed.
+  - Collected by every scan: the price relative to the market value (so a trend
+    doesn't look like a time pattern) and the quantity. Older scans count less (half
+    every 10 days); nothing older than 30 days.
+
+### Ledger
+
+![Ledger: Sales](screenshot-6.png)
+
+Your own results, for all your characters on the realm and faction, kept 90 days.
+
+- **Sales**: Quantity, Price (sold for, after the 5% cut), Unit Price.
+- **Purchases**: Quantity, Price (bought for, in total), Unit Price.
+- **Expired**: expired and cancelled auctions (the row tooltip says which), with an
+  estimate of the Deposit Loss (the deposit for the Sell page's selected duration).
+- Each list ends with how long ago, right-aligned. Click a header to sort; click a
+  row to open the item in Blizzard's Buy page.
+- The bottom bar: the last 30 days' sales and spending.
+- Recorded: purchases when they go through in Blizzard's Buy page (stackable items
+  when the server confirms, other items when a buyout completes; bids aren't
+  purchases); sales and expired or cancelled auctions from their mails, read when
+  you open your mailbox (a sale whose mail you never open isn't seen). Nothing is
+  bought, posted or taken from the mail.
+
+![Ledger: Purchases](screenshot-7.png)
+
+![Ledger: Expired](screenshot-8.png)
+
+## Tooltip lines
+
+Price lines on every item tooltip: label on the left, price on the right, in the
+tooltip's standard font and Blizzard's coins. Prices are for one item, also when the
+tooltip is for a stack.
+
+- **Vendor**: Blizzard's own "Sell Price:" line, relabeled "Vendor:" with one item's
+  sell price (on by default).
+- **Market**: the market value from the price history (on by default).
+- **Today**: today's lowest price and its % of the market value.
+- **Vendor Buy**: the vendor buy price, learned when you open a merchant window
+  ("limited" if the merchant's stock is limited).
+- **In mailbox**: how many you bought that wait in the mailbox (on by default; shown
+  only when there are some). Your other characters on the realm and faction are added
+  in parentheses ("3 (+2 on other characters)"). A purchase counts at once; when you
+  open the mailbox the "Auction won" mails take over, and taking the item clears it.
+  A purchase never seen in the mailbox is dropped after an hour.
+- `/fah tooltip` lists the lines with their on/off state; `/fah tooltip <line>`
+  toggles one (`sell price` for the Vendor relabel, `market`, `daily`, `vendor buy`,
+  `mailbox`).
+
+## Market data
+
+- **Price history**: while you use Blizzard's auction house, the lowest unit buyout
+  of every item that appears in a search is recorded for the day: browse results, and
+  the individual auctions when you open an item. At midnight the day's minimum becomes
+  a data point (up to 11 are kept). An item's **market value** is the weighted median
+  of those points, newer days weighing more (as in aux). Kept per realm and faction.
+  - `/fah value <item>`: shift-click an item (or give an item ID) to see its value,
+    today's minimum and days of history.
+  - `/fah history`: how many items are recorded; `/fah history clear` clears them.
+- **Scan data**: every scan stores, per item, the lowest price and quantity available
+  (only when something changed). After a completed scan, items that disappeared get
+  quantity 0. Detail is kept for 3 days, then folded into daily summaries kept for 30
+  days. From it: the current price and quantity, estimated sales per day (quantity
+  drops between scans; at least 6 hours of data), the price trend (last 24 hours vs.
+  the two days before) and volatility.
+- **Checked prices**: a scan's prices get old fast (cheap listings are bought within
+  minutes). When you open an item in Blizzard's Buy page, its exact lowest price and
+  quantity replace the scan's until the next scan sees the item. Sales, trend and
+  volatility still come from scans only.
 
 ## Development notes
 
@@ -229,6 +249,9 @@ Features so far:
   the `AUCTION_UI_LOADED` message from `Core.lua`.
 - Hook Blizzard's frames with `hooksecurefunc` / `HookScript` only. Replacing its
   functions, or showing and hiding its panels from addon code, taints them.
+- The addon's tabs are added the way LibAHTab (used by Auctionator) does it, which
+  avoids taint: they aren't added to Blizzard's tab list (`Tabs.lua`). With
+  Auctionator installed, they're created through LibAHTab so the tabs line up.
 - Buying, bidding, posting and cancelling are restricted calls and must come from
   a click.
 - Use the client's default look: Blizzard templates and font objects, no custom themes.
@@ -240,6 +263,10 @@ Features so far:
   specs. The tests can't replace checking in game: layout, taint and the real
   server aren't covered. The `tests` folder isn't needed in the installed addon.
 - Blizzard's Forever UI source: [Gethe/wow-ui-source, branch `forever`](https://github.com/Gethe/wow-ui-source/tree/forever/Interface/AddOns/Blizzard_AuctionHouseUI).
+
+## Author
+
+Developed by Chromag316. Questions, bugs and ideas: chromag316@gmail.com.
 
 ## Credits
 
