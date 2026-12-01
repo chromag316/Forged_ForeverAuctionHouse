@@ -2,7 +2,7 @@ local _, ns = ...
 
 -- "Ledger" tab in Blizzard's auction house window: your own results
 -- (Ledger.lua), in the Sell from bags tab's list (ListTab.lua):
---   Sales      sold for (after the cut), cost (first in, first out), profit
+--   Sales      sold for (after the cut)
 --   Purchases  paid each and in all
 --   Expired    expired and cancelled auctions, with the deposit lost (an
 --              estimate: the client's deposit for the sell view's duration)
@@ -13,14 +13,8 @@ ns.LedgerTab = LedgerTab
 
 local DAY = 24 * 60 * 60
 local SUMMARY_DAYS = 30
-local GOOD, BAD = "|cff40c040", "|cffff5050"
 
 local function Money(c) return c and ns.FormatMoney(c) or "" end
-local function Signed(c)
-    if not c then return "" end
-    if c < 0 then return BAD .. "-" .. Money(-c) .. "|r" end
-    return GOOD .. Money(c) .. "|r"
-end
 
 function LedgerTab.Ago(t)
     local s = time() - t
@@ -46,10 +40,9 @@ function LedgerTab.Sales()
     local out = {}
     local data = ns.Ledger.Data()
     for _, sale in ipairs(data and data.sales or {}) do
-        local net, cost, profit = ns.Ledger.SaleResult(sale)
+        local net = ns.Ledger.SaleResult(sale)
         out[#out + 1] = { key = sale.key, itemID = ItemID(sale.key), name = sale.name, t = sale.t,
-                          count = sale.count, net = net, cost = sale.matched > 0 and cost or nil,
-                          profit = profit, unmatched = sale.count - sale.matched, char = sale.char }
+                          count = sale.count, net = net, char = sale.char }
     end
     return NewestFirst(out)
 end
@@ -91,26 +84,23 @@ end
 ------------------------------------------------------------------------
 
 local COLUMNS = {
+    -- The last column (how long ago) has no title and runs to the list's
+    -- right edge.
     sales = {
         { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
         { "Sold for", 120, "RIGHT", function(r) return Money(r.net) end, "net" },
-        { "Cost", 110, "RIGHT", function(r) return r.cost and Money(r.cost) or "---" end, "cost" },
-        { "Profit", 110, "RIGHT", function(r) return r.profit and Signed(r.profit) or "---" end, "profit" },
-        { "When", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
+        { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
     purchases = {
         { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
-        { "Paid each", 120, "RIGHT", function(r) return Money(r.each) end, "each" },
-        { "Paid", 110, "RIGHT", function(r) return Money(r.total) end, "total" },
-        { "", 110, "RIGHT", function() return "" end },
-        { "When", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
+        { "Each", 120, "RIGHT", function(r) return Money(r.each) end, "each" },
+        { "Total", 110, "RIGHT", function(r) return Money(r.total) end, "total" },
+        { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
     expired = {
         { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
         { "Deposit lost", 120, "RIGHT", function(r) return r.deposit and ("~" .. Money(r.deposit)) or "---" end, "deposit" },
-        { "Outcome", 110, "RIGHT", function(r) return r.kind == "cancelled" and "Cancelled" or "Expired" end, "kind" },
-        { "", 110, "RIGHT", function() return "" end },
-        { "When", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
+        { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
 }
 
@@ -132,8 +122,8 @@ local EMPTY = {
 
 function LedgerTab.Summary(now)
     local t = ns.Ledger.Totals((now or time()) - SUMMARY_DAYS * DAY)
-    local text = ("Last %d days: sold %s after the cut (%d %s), profit %s, spent %s (%d %s)."):format(
-        SUMMARY_DAYS, Money(t.sold), t.sales, t.sales == 1 and "sale" or "sales", Signed(t.profit),
+    local text = ("Last %d days: sold %s after the cut (%d %s), spent %s (%d %s)."):format(
+        SUMMARY_DAYS, Money(t.sold), t.sales, t.sales == 1 and "sale" or "sales",
         Money(t.spent), t.buys, t.buys == 1 and "purchase" or "purchases")
     return text
 end
@@ -141,10 +131,8 @@ end
 local function Tooltip(r, typeID)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(date("%Y-%m-%d %H:%M", r.t) .. (r.char and (", " .. r.char) or ""), 1, 1, 1)
-    if typeID == "sales" and r.unmatched and r.unmatched > 0 then
-        GameTooltip:AddLine(("No purchase recorded for %d of %d: no cost or profit for them."):format(
-            r.unmatched, r.count), .8, .8, .8, true)
-    elseif typeID == "expired" then
+    if typeID == "expired" then
+        GameTooltip:AddLine(r.kind == "cancelled" and "Cancelled" or "Expired", 1, 1, 1)
         GameTooltip:AddLine("The deposit is an estimate: the deposit for the sell view's duration.", .8, .8, .8, true)
     end
 end

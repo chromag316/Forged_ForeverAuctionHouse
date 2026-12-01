@@ -10,9 +10,10 @@ local _, ns = ...
 --   spec.id, spec.text      tab ID and label (Tabs.lua)
 --   spec.panelName          the panel's global name
 --   spec.types              { { id, label, fetch() -> rows }, ... }
---   spec.columns[typeID]    5 columns: { title, width, justify, text(row),
---                           sort field }; positions come from the first
---                           type's widths
+--   spec.columns[typeID]    up to 5 columns: { title, width, justify,
+--                           text(row), sort field }; laid out per type
+--                           after the Item column, the last one to the
+--                           list's right edge
 --   spec.summary()          the bottom bar text
 --   spec.emptyText(typeID)  shown for an empty list
 --   spec.countText(n)       right of the refresh button
@@ -37,6 +38,8 @@ local HEADER_OVERLAP = 2
 local TYPE_TAB_X, TYPE_TAB_Y = 52, -43
 local TYPE_TAB_GAP = 5
 local NAME_WIDTH = 230
+local MAX_COLUMNS = 5
+local CELL_PADDING = 10   -- right of each cell's text
 
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
 local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
@@ -46,7 +49,6 @@ function ns.NewListTab(spec)
     local panel
     local currentType = spec.types[1][1]
     local results = {}
-    local firstColumns = spec.columns[currentType]
 
     --------------------------------------------------------------------
     -- Names
@@ -112,11 +114,7 @@ function ns.NewListTab(spec)
 
     local function DrawRows()
         if not panel then return end
-        local columns = spec.columns[currentType]
-        for i, header in ipairs(panel.headers) do
-            local col = columns[i]
-            header:SetText(col and col[1] or "")
-        end
+        panel.LayoutHeaders()
         local dataProvider = CreateDataProvider()
         for i, r in ipairs(results) do
             dataProvider:Insert({ r = r, i = i })
@@ -405,9 +403,9 @@ function ns.NewListTab(spec)
         -- offset (-4, +34), i.e. 10 below that frame's top.
         refresh:SetPoint("RIGHT", list, "TOPRIGHT", -4, 34 - 10)
 
-        local function ColumnX(c)
+        local function ColumnX(columns, c)
             local x = NAME_WIDTH
-            for i = 1, c - 1 do x = x + firstColumns[i][2] end
+            for i = 1, c - 1 do x = x + columns[i][2] end
             return x
         end
         local function Header(x, width, last, col)
@@ -424,21 +422,42 @@ function ns.NewListTab(spec)
                 tab.SortBy(col)
             end)
             if type(h.Arrow) == "table" and h.Arrow.Hide then h.Arrow:Hide() end
-            h:ClearAllPoints()
-            h:SetPoint("TOPLEFT", headerContainer, "TOPLEFT", x, 0)
-            if last then
-                h:SetPoint("TOPRIGHT", headerContainer, "TOPRIGHT", 0, 0)
-            else
-                h:SetWidth(width + HEADER_OVERLAP)
+            local function Place(px, pwidth, plast)
+                h:ClearAllPoints()
+                h:SetPoint("TOPLEFT", headerContainer, "TOPLEFT", px, 0)
+                if plast then
+                    h:SetPoint("TOPRIGHT", headerContainer, "TOPRIGHT", 0, 0)
+                else
+                    h:SetWidth(pwidth + HEADER_OVERLAP)
+                end
             end
+            h.Place = Place
+            Place(x, width, last)
             return h
         end
         panel.headers = {}
         panel.itemHeader = Header(0, NAME_WIDTH, false, 0)
         panel.itemHeader:SetText("Item")
-        for c = 1, 5 do
-            panel.headers[c] = Header(ColumnX(c) - HEADER_OVERLAP, firstColumns[c][2], c == 5, c)
+        for c = 1, MAX_COLUMNS do
+            panel.headers[c] = Header(NAME_WIDTH, 0, false, c)
         end
+        -- The current type's headers: its columns after Item, the last one
+        -- to the right edge; the rest hidden.
+        function panel.LayoutHeaders()
+            local columns = spec.columns[currentType]
+            for c, h in ipairs(panel.headers) do
+                local col = columns[c]
+                if col then
+                    h.Place(ColumnX(columns, c) - HEADER_OVERLAP, col[2], c == #columns)
+                    h:SetText(col[1])
+                    h:Show()
+                else
+                    h:SetText("")
+                    h:Hide()
+                end
+            end
+        end
+        panel.LayoutHeaders()
 
         -- Rows: Blizzard's virtual scroll list. Only the visible rows exist; they
         -- are reused while scrolling.
@@ -470,11 +489,8 @@ function ns.NewListTab(spec)
             row.name:SetJustifyH("LEFT")
             row.name:SetWordWrap(false)
             row.cells = {}
-            for c = 1, 5 do
+            for c = 1, MAX_COLUMNS do
                 local cell = row:CreateFontString(nil, "OVERLAY", "Number14FontWhite")
-                cell:SetPoint("LEFT", row, "LEFT", ColumnX(c), 0)
-                cell:SetWidth(firstColumns[c][2] - 10)
-                cell:SetJustifyH("RIGHT")
                 cell:SetWordWrap(false)
                 row.cells[c] = cell
             end
@@ -507,6 +523,27 @@ function ns.NewListTab(spec)
             row.icon:SetTexture(icon or 134400)
             row.name:SetText(ItemName(r))
             local columns = spec.columns[currentType]
+            if row.layoutType ~= currentType then
+                -- Cells under the type's headers; the last one ends at the
+                -- row's right edge.
+                for c, cell in ipairs(row.cells) do
+                    local col = columns[c]
+                    cell:ClearAllPoints()
+                    if col then
+                        cell:SetPoint("LEFT", row, "LEFT", ColumnX(columns, c), 0)
+                        if c == #columns then
+                            cell:SetPoint("RIGHT", row, "RIGHT", -CELL_PADDING, 0)
+                        else
+                            cell:SetWidth(col[2] - CELL_PADDING)
+                        end
+                        cell:SetJustifyH(col[3] or "RIGHT")
+                        cell:Show()
+                    else
+                        cell:Hide()
+                    end
+                end
+                row.layoutType = currentType
+            end
             for c, cell in ipairs(row.cells) do
                 local col = columns[c]
                 cell:SetText(col and tostring(col[4](r) or "") or "")

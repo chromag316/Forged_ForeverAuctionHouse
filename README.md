@@ -200,15 +200,13 @@ Features so far:
       at merchants).
   - **Ledger tab**: a "Ledger" tab after Market, built like the Sell from bags list, with your
     own results (for all your characters on the realm and faction; kept 90 days):
-    - Sales: sold for (after the 5% cut), cost and profit. The cost is first in, first
-      out: a sale uses up your oldest purchases of the item made before it; units with
-      no purchase behind them (farmed, crafted, bought before the Ledger) have no cost
-      or profit (the tooltip says how many).
-    - Purchases: paid each and in all.
-    - Expired: expired and cancelled auctions, with an estimate of the deposit lost
-      (the deposit for the sell view's selected duration).
-    - The bottom bar: the last 30 days' sales, profit and spending. Click a row to open
-      the item in Blizzard's buy view.
+    - Sales: sold for (after the 5% cut).
+    - Purchases: paid each and in total.
+    - Expired: expired and cancelled auctions (the tooltip says which), with an
+      estimate of the deposit lost (the deposit for the sell view's selected duration).
+    - Each list ends with how long ago, right-aligned under an untitled header.
+    - The bottom bar: the last 30 days' sales and spending. Click a row to open the
+      item in Blizzard's buy view.
     - Recorded: purchases when they go through in Blizzard's buy views (stackable items
       when the server confirms, other items when a buyout completes; bids aren't
       purchases); sales from the "Auction successful" mails and expired or cancelled
