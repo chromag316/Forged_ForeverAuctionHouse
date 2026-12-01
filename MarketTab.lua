@@ -441,9 +441,8 @@ end
 -- Timing: the right panel's second view ("Timing" tab)
 ------------------------------------------------------------------------
 
--- View tabs: Blizzard's top tabs, as on the Ledger and Sell from bags
--- pages (ListTab.lua), standing on the right panel's top, the first one at
--- its left edge.
+-- View tabs: like the Sell view's "Create Auction" tab, on the right
+-- panel's top, the first one at its left edge.
 local VIEW_TAB_X = 0
 local VIEW_TAB_GAP = 5
 local SEARCH_X = 70        -- clear of the portrait
@@ -613,8 +612,7 @@ function MarketTab.SetView(v)
     view = v
     local tabs = panel.graph.viewTabs
     local index = v == "timing" and 2 or 1
-    if PanelTemplates_SetTab then PanelTemplates_SetTab(tabs, index) end
-    tabs.Layout(index)
+    tabs.Select(index)
     MarketTab.Show(selectedKey)
 end
 
@@ -933,36 +931,20 @@ local function BuildRight(frame, left)
     border:SetAllPoints()
     right.bg, right.border = bg, border
 
-    -- View tabs. The selected one is Blizzard's top tab, as on the Ledger
-    -- (AuctionHouseFrameTopTabTemplate, standing on the border, selection via
-    -- PanelTemplates on our own container frame). The others look like the
-    -- Sell view's darker "Create Auction" tab (ItemSellFrame's
+    -- View tabs in the Sell view's "Create Auction" tab style (ItemSellFrame's
     -- CreateAuctionTab*: "auctionhouse-selltab-*" atlases, a 23 high middle,
-    -- GameFontNormalSmall 12 in, its bottom 3 into the border).
-    local tabs = CreateFrame("Frame", nil, right)
-    tabs:SetAllPoints()
-    -- Above the border, so the dark tab's bottom covers its top edge and
-    -- joins the panel (Blizzard's tab textures draw over its own border).
-    local borderLevel = tonumber(border.GetFrameLevel and border:GetFrameLevel())
-    if borderLevel then tabs:SetFrameLevel(borderLevel + 2) end
-    tabs.Tabs, tabs.Dark = {}, {}
+    -- the label 12 in, the bottom 3 into the border). The selected one has
+    -- gold text and draws over the border, so it joins the panel; the others
+    -- have white text and sit behind it.
+    local level = tonumber(right.GetFrameLevel and right:GetFrameLevel())
+    if level then border:SetFrameLevel(level + 2) end
+    local tabs = { Tabs = {} }
     local function OnClick(name)
         PlaySound(SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB or 841)
         MarketTab.SetView(name)
     end
     for i, t in ipairs({ { "history", "Price History (30 days)" }, { "timing", "Timing" } }) do
-        local ok, b = pcall(CreateFrame, "Button", nil, tabs, "AuctionHouseFrameTopTabTemplate")
-        if not ok then
-            b = CreateFrame("Button", nil, tabs, "UIPanelButtonTemplate")
-            b:SetSize(110, 22)
-        end
-        b:SetID(i)
-        b:SetText(t[2])
-        if PanelTemplates_TabResize then PanelTemplates_TabResize(b, 20, nil, 70) end
-        b:SetScript("OnClick", function() OnClick(t[1]) end)
-        tabs.Tabs[i] = b
-
-        local d = CreateFrame("Button", nil, tabs)
+        local d = CreateFrame("Button", nil, right)
         d.left = d:CreateTexture(nil, "ARTWORK")
         d.left:SetAtlas("auctionhouse-selltab-left", true)
         d.left:SetPoint("BOTTOMLEFT", d, "BOTTOMLEFT", 0, 0)
@@ -983,36 +965,24 @@ local function BuildRight(frame, left)
         local rightW = d.right.GetWidth and d.right:GetWidth() or 0
         local labelW = d.label.GetStringWidth and d.label:GetStringWidth() or 0
         d:SetSize(leftW + 12 + labelW + 12 + rightW, 23)
-        d:SetScript("OnEnter", function() d.label:SetFontObject("GameFontHighlightSmall") end)
-        d:SetScript("OnLeave", function() d.label:SetFontObject("GameFontNormalSmall") end)
+        if i == 1 then
+            d:SetPoint("BOTTOMLEFT", right, "TOPLEFT", VIEW_TAB_X, -3)
+        else
+            d:SetPoint("BOTTOMLEFT", tabs.Tabs[i - 1], "BOTTOMRIGHT", VIEW_TAB_GAP, 0)
+        end
         d:SetScript("OnClick", function() OnClick(t[1]) end)
-        tabs.Dark[i] = d
+        tabs.Tabs[i] = d
     end
-    if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(tabs, #tabs.Tabs) end
-    if PanelTemplates_SetTab then PanelTemplates_SetTab(tabs, 1) end
 
-    -- Shows the selected view's top tab and the others' dark ones, side by
-    -- side from the panel's left edge.
-    function tabs.Layout(selected)
-        local prev
-        for i, b in ipairs(tabs.Tabs) do
-            local d = tabs.Dark[i]
-            local shown = i == selected and b or d
-            local hidden = i == selected and d or b
-            hidden:Hide()
-            shown:Show()
-            shown:ClearAllPoints()
-            local y = shown == d and -3 or 0
-            if prev then
-                shown:SetPoint("BOTTOMLEFT", prev, "BOTTOMRIGHT", VIEW_TAB_GAP, y - prev.fahY)
-            else
-                shown:SetPoint("BOTTOMLEFT", right, "TOPLEFT", VIEW_TAB_X, y)
-            end
-            shown.fahY = y
-            prev = shown
+    function tabs.Select(selected)
+        tabs.selected = selected
+        for i, d in ipairs(tabs.Tabs) do
+            local on = i == selected
+            d.label:SetFontObject(on and "GameFontNormalSmall" or "GameFontHighlightSmall")
+            if level then d:SetFrameLevel(level + (on and 4 or 1)) end
         end
     end
-    tabs.Layout(1)
+    tabs.Select(1)
     right.viewTabs = tabs
     right.historyTab, right.timingTab = tabs.Tabs[1], tabs.Tabs[2]
 
