@@ -941,6 +941,10 @@ local function BuildRight(frame, left)
     -- GameFontNormalSmall 12 in, its bottom 3 into the border).
     local tabs = CreateFrame("Frame", nil, right)
     tabs:SetAllPoints()
+    -- Above the border, so the dark tab's bottom covers its top edge and
+    -- joins the panel (Blizzard's tab textures draw over its own border).
+    local borderLevel = tonumber(border.GetFrameLevel and border:GetFrameLevel())
+    if borderLevel then tabs:SetFrameLevel(borderLevel + 2) end
     tabs.Tabs, tabs.Dark = {}, {}
     local function OnClick(name)
         PlaySound(SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB or 841)
