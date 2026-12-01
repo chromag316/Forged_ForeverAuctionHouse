@@ -444,7 +444,7 @@ end
 -- View tabs: like the Sell view's "Create Auction" tab, on the right
 -- panel's top, the first one at its left edge.
 local VIEW_TAB_X = 0
-local VIEW_TAB_GAP = 5
+local VIEW_TAB_GAP = 1
 local SEARCH_X = 70        -- clear of the portrait
 local CHART_HEIGHT = 40
 local BLOCK_LABELS = { "0-3", "3-6", "6-9", "9-12", "12-15", "15-18", "18-21", "21-24" }

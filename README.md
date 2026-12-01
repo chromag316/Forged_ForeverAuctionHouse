@@ -205,8 +205,8 @@ Features so far:
       at merchants).
   - **Ledger tab**: a "Ledger" tab after Market, built like the Sell from bags list, with your
     own results (for all your characters on the realm and faction; kept 90 days):
-    - Sales: sold for (after the 5% cut) and the unit price.
-    - Purchases: bought for (in total) and the unit price.
+    - Sales: sold for (after the 5% cut) and per item.
+    - Purchases: bought for (in total) and per item.
     - Expired: expired and cancelled auctions (the tooltip says which), with an
       estimate of the deposit lost (the deposit for the sell view's selected duration).
     - Each list ends with how long ago, right-aligned under an untitled header.

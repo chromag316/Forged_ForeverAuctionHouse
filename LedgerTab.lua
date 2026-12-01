@@ -87,19 +87,19 @@ local COLUMNS = {
     -- The last column (how long ago) has no title and runs to the list's
     -- right edge.
     sales = {
-        { "Quantity", 50, "RIGHT", function(r) return r.count end, "count" },
+        { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
         { "Sold for", 120, "RIGHT", function(r) return Money(r.net) end, "net" },
-        { "Unit price", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
+        { "Per item", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
         { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
     purchases = {
-        { "Quantity", 50, "RIGHT", function(r) return r.count end, "count" },
+        { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
         { "Bought for", 120, "RIGHT", function(r) return Money(r.total) end, "total" },
-        { "Unit price", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
+        { "Per item", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
         { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
     expired = {
-        { "Quantity", 50, "RIGHT", function(r) return r.count end, "count" },
+        { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
         { "Deposit lost", 120, "RIGHT", function(r) return r.deposit and ("~" .. Money(r.deposit)) or "---" end, "deposit" },
         { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },

@@ -25,7 +25,7 @@ local function Money(c) return c and ns.FormatMoney(c) or "" end
 -- (the field of the suggestion its header sorts by; none: not sortable)
 local COLUMNS = {
     sell = {
-        { "Quantity", 50, "RIGHT", function(r) return r.count end, "count" },
+        { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
         { "Sells for", 110, "RIGHT", function(r) return Money(r.value) end, "value" },
         { "List price", 110, "RIGHT", function(r) return Money(r.price) end, "price" },
         { "Estimated value", 120, "RIGHT", function(r) return Money(r.proceeds) end, "proceeds" },
