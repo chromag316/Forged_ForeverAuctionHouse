@@ -40,7 +40,7 @@ local HEADER_OVERLAP = 2
 local TYPE_TAB_X, TYPE_TAB_Y = 52, -43
 local TYPE_TAB_GAP = 5
 local NAME_WIDTH = 230
-local LEGEND_X, LEGEND_Y = 70, -28   -- beside the portrait, under the title bar
+local LEGEND_X = 70        -- beside the portrait
 local MAX_COLUMNS = 5
 local CELL_PADDING = 10   -- right of each cell's text
 
@@ -406,12 +406,12 @@ function ns.NewListTab(spec)
         -- offset (-4, +34), i.e. 10 below that frame's top.
         refresh:SetPoint("RIGHT", list, "TOPRIGHT", -4, 34 - 10)
 
-        -- Legend at the window's top left, beside the portrait (where the Buy
-        -- view has its search box), under the title bar; clear of the refresh
-        -- button and the count beside it.
+        -- Legend at the window's top left, beside the portrait, centred on
+        -- the same line as the refresh button (the middle of the space between
+        -- the title bar and the list); clear of the button and the count.
         if spec.legend then
             panel.legend = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            panel.legend:SetPoint("TOPLEFT", frame, "TOPLEFT", LEGEND_X, LEGEND_Y)
+            panel.legend:SetPoint("LEFT", list, "TOPLEFT", LEGEND_X - LIST_LEFT, 34 - 10)
             panel.legend:SetPoint("RIGHT", refresh, "LEFT", -130, 0)
             panel.legend:SetJustifyH("LEFT")
             panel.legend:SetText(spec.legend)
