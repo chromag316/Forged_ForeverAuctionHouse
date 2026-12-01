@@ -15,8 +15,8 @@ local _, ns = ...
 --                           after the Item column, the last one to the
 --                           list's right edge
 --   spec.summary()          the bottom bar text
---   spec.legend             optional text above the list (left of the
---                           refresh button)
+--   spec.legend             optional text at the window's top left, beside
+--                           the portrait (a few lines)
 --   spec.emptyText(typeID)  shown for an empty list
 --   spec.countText(n)       right of the refresh button
 --   spec.onClick(row, typeID), spec.tooltip(row, typeID) (adds lines)
@@ -40,6 +40,7 @@ local HEADER_OVERLAP = 2
 local TYPE_TAB_X, TYPE_TAB_Y = 52, -43
 local TYPE_TAB_GAP = 5
 local NAME_WIDTH = 230
+local LEGEND_X, LEGEND_Y = 70, -28   -- beside the portrait, under the title bar
 local MAX_COLUMNS = 5
 local CELL_PADDING = 10   -- right of each cell's text
 
@@ -405,11 +406,12 @@ function ns.NewListTab(spec)
         -- offset (-4, +34), i.e. 10 below that frame's top.
         refresh:SetPoint("RIGHT", list, "TOPRIGHT", -4, 34 - 10)
 
-        -- Legend above the list, its bottom 4 above the headers, wrapping
-        -- upward; clear of the refresh button and the count beside it.
+        -- Legend at the window's top left, beside the portrait (where the Buy
+        -- view has its search box), under the title bar; clear of the refresh
+        -- button and the count beside it.
         if spec.legend then
             panel.legend = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            panel.legend:SetPoint("BOTTOMLEFT", list, "TOPLEFT", 8, 4)
+            panel.legend:SetPoint("TOPLEFT", frame, "TOPLEFT", LEGEND_X, LEGEND_Y)
             panel.legend:SetPoint("RIGHT", refresh, "LEFT", -130, 0)
             panel.legend:SetJustifyH("LEFT")
             panel.legend:SetText(spec.legend)

@@ -135,9 +135,9 @@ end
 local tab = ns.NewListTab({
     id = TAB_ID, text = TAB_TEXT, panelName = "ForgedForeverAHStrategyPanel",
     types = TYPES, columns = COLUMNS, summary = Summary,
-    legend = "|cffffd100high:|r the lowest listing is 10% or more above market value.   "
-        .. "|cffffd100rising:|r the 24-hour price trend is up 5% or more.   "
-        .. "|cffffd100few data:|r there's little price history behind the numbers.",
+    legend = "|cffffd100high:|r the lowest listing is 10% or more above market value.\n"
+        .. "|cffffd100rising:|r the 24-hour price trend is up 5% or more.\n"
+        .."|cffffd100few data:|r there's little price history behind the numbers.",
     emptyText = function() return "Nothing in your bags with a market price yet." end,
     countText = function(n)
         local Count = ns.FullScan and ns.FullScan.Count or tostring

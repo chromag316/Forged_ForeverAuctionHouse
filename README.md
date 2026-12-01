@@ -125,7 +125,7 @@ Features so far:
     border, background, column header buttons, row stripes and highlight).
     - Columns: Quantity (all stacks in your bags), Sells for (the market value per
       unit), List price (per unit), Estimated value (what they all bring at that price
-      after the cut) and notes. A line above the list explains the notes: high (the
+      after the cut) and notes. Lines beside the portrait explain the notes: high (the
       lowest listing is 10% or more above market value), rising (the 24-hour price
       trend is up 5% or more), few data (little price history behind the numbers).
     - The tab is added the way LibAHTab (used by Auctionator) does it, which avoids
