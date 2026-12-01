@@ -13,7 +13,7 @@ local _, ns = ...
 --   gray line   daily highest price
 --   blue line   market value (price history)
 --   gray bars   estimated sales per day
--- or (header "Timing") the 7- and 30-day averages and the price by time of
+-- or (its "Timing" tab) the 7- and 30-day averages and the price by time of
 -- day and weekday (Market.Timing);
 -- and under the graph, profit after costs: flip margin, deposit and its
 -- expected loss, break-even buy price and vendor prices.
@@ -438,10 +438,14 @@ function MarketTab.DepositPerUnit(key, duration)
 end
 
 ------------------------------------------------------------------------
--- Timing: the right panel's second view (header "Timing")
+-- Timing: the right panel's second view ("Timing" tab)
 ------------------------------------------------------------------------
 
-local HISTORY_HEADER_WIDTH = 170
+-- View tabs: Blizzard's top tabs, as on the Ledger and Sell from bags
+-- pages (ListTab.lua), on the right panel's border; the first one 48 in
+-- from the panel's left, as there from the list's.
+local VIEW_TAB_X = 48
+local VIEW_TAB_GAP = 5
 local CHART_HEIGHT = 40
 local BLOCK_LABELS = { "0-3", "3-6", "6-9", "9-12", "12-15", "15-18", "18-21", "21-24" }
 local DAY_LABELS = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
@@ -606,12 +610,8 @@ end
 -- "history" (price graph) or "timing"
 function MarketTab.SetView(v)
     view = v
-    local g = panel.graph
-    if v == "timing" then
-        g.timingHeader:LockHighlight(); g.header:UnlockHighlight()
-    else
-        g.header:LockHighlight(); g.timingHeader:UnlockHighlight()
-    end
+    local tabs = panel.graph.viewTabs
+    if PanelTemplates_SetTab then PanelTemplates_SetTab(tabs, v == "timing" and 2 or 1) end
     MarketTab.Show(selectedKey)
 end
 
@@ -785,8 +785,8 @@ MarketTab.Search = Search
 -- "auctionhouse-background-sell-left", the item display at the top; no
 -- tab above it). The search box is where the Buy view's is. Right like ItemSellList
 -- (AuctionHouseItemListTemplate: 1 right of the left panel to 5 from the
--- window's right; header row, "auctionhouse-background-sell-right" from 19
--- down, refresh button at (-4, +30)).
+-- window's right; view tabs on the border, "auctionhouse-background-sell-right"
+-- from 19 down, refresh button at (-4, +30)).
 --
 -- Both panels, their backgrounds and borders are anchored to Blizzard's own
 -- frames, so they match exactly (anchoring to a frame only reads its
@@ -928,36 +928,36 @@ local function BuildRight(frame, left)
     end)
     right.bg, right.border = bg, border
 
-    -- Header row (4, -1) to (-26, -1), 19 high: Blizzard header buttons
-    -- switching between the price history and the timing view (the shown
-    -- one highlighted).
-    local headers = CreateFrame("Frame", nil, right)
-    headers:SetPoint("TOPLEFT", 4, -1)
-    headers:SetPoint("TOPRIGHT", -26, -1)
-    headers:SetHeight(19)
-    local function Header(text, view)
-        local ok, header = pcall(CreateFrame, "Button", nil, headers, "AuctionHouseTableHeaderStringTemplate")
+    -- View tabs, like the Ledger's: AuctionHouseFrameTopTabTemplate, standing
+    -- on the border (19 down), selection via PanelTemplates on our own
+    -- container frame.
+    local tabs = CreateFrame("Frame", nil, right)
+    tabs:SetAllPoints()
+    tabs.Tabs = {}
+    for i, t in ipairs({ { "history", "Price History (30 days)" }, { "timing", "Timing" } }) do
+        local ok, b = pcall(CreateFrame, "Button", nil, tabs, "AuctionHouseFrameTopTabTemplate")
         if not ok then
-            header = CreateFrame("Button", nil, headers)
-            local fs = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-            fs:SetPoint("LEFT", 8, 0)
-            header:SetFontString(fs)
+            b = CreateFrame("Button", nil, tabs, "UIPanelButtonTemplate")
+            b:SetSize(110, 22)
         end
-        header:SetScript("OnClick", function()
-            PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
-            MarketTab.SetView(view)
+        b:SetID(i)
+        b:SetText(t[2])
+        if i == 1 then
+            b:SetPoint("BOTTOMLEFT", right, "TOPLEFT", VIEW_TAB_X, -19)
+        else
+            b:SetPoint("LEFT", tabs.Tabs[i - 1], "RIGHT", VIEW_TAB_GAP, 0)
+        end
+        if PanelTemplates_TabResize then PanelTemplates_TabResize(b, 20, nil, 70) end
+        b:SetScript("OnClick", function()
+            PlaySound(SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB or 841)
+            MarketTab.SetView(t[1])
         end)
-        if type(header.Arrow) == "table" and header.Arrow.Hide then header.Arrow:Hide() end
-        header:SetText(text)
-        return header
+        tabs.Tabs[i] = b
     end
-    right.header = Header("Price History (30 days)", "history")
-    right.header:SetPoint("TOPLEFT")
-    right.header:SetPoint("BOTTOMLEFT")
-    right.header:SetWidth(HISTORY_HEADER_WIDTH)
-    right.timingHeader = Header("Timing", "timing")
-    right.timingHeader:SetPoint("TOPLEFT", right.header, "TOPRIGHT", -2, 0)
-    right.timingHeader:SetPoint("BOTTOMRIGHT")
+    if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(tabs, #tabs.Tabs) end
+    if PanelTemplates_SetTab then PanelTemplates_SetTab(tabs, 1) end
+    right.viewTabs = tabs
+    right.historyTab, right.timingTab = tabs.Tabs[1], tabs.Tabs[2]
 
     -- The graph inside the list area (price labels on the left, day labels
     -- below, the legend at the top).
@@ -1008,7 +1008,6 @@ local function BuildRight(frame, left)
     right.profit = profit
 
     right.timing = BuildTiming(right)
-    right.header:LockHighlight()
 
     -- Refresh button like the Sell list's: RIGHT of a 200x20 refresh frame at
     -- the list's TOPRIGHT (-4, +30). Asks the server for the order book again.

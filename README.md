@@ -174,7 +174,8 @@ Features so far:
       difference in %. The average is time-weighted (a quantity counts for as long as it
       was listed) and uses daily averages for days older than 3; with less than 7
       days of data it covers what there is (the Sales row shows how many days).
-  - **Timing** (the right panel's "Timing" header; "Price History" switches back):
+  - **Timing** (the right panel's "Timing" tab; "Price History" switches back; the
+    tabs are Blizzard's, as on the Ledger page):
     - 7-day and 30-day average of the daily lowest price, with today's price vs. it
       ("50c (now +20%)"; "over 3 days" while there's less data than the period).
     - The lowest price by time of day (3-hour blocks, your local time) and by day of
@@ -203,12 +204,10 @@ Features so far:
       no purchase behind them (farmed, crafted, bought before the Ledger) have no cost
       or profit (the tooltip says how many).
     - Purchases: paid each and in all, and how many are still unsold.
-    - Unsold stock: what you bought and haven't sold, its cost and what it's worth at
-      today's market value after the cut. Purchases unsold after 90 days are dropped.
     - Expired: expired and cancelled auctions, with an estimate of the deposit lost
       (the deposit for the sell view's selected duration).
-    - The bottom bar: the last 30 days' sales, profit and spending, and the unsold
-      stock's cost. Click a row to open the item in Blizzard's buy view.
+    - The bottom bar: the last 30 days' sales, profit and spending. Click a row to open
+      the item in Blizzard's buy view.
     - Recorded: purchases when they go through in Blizzard's buy views (stackable items
       when the server confirms, other items when a buyout completes; bids aren't
       purchases); sales from the "Auction successful" mails and expired or cancelled

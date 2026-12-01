@@ -327,9 +327,9 @@ function Ledger.SaleResult(sale)
 end
 
 -- Totals since `since` (time): sold (net), spent, profit, number of sales
--- and purchases; and the unsold stock now (cost, units).
+-- and purchases.
 function Ledger.Totals(since)
-    local t = { sold = 0, spent = 0, profit = 0, sales = 0, buys = 0, stock = 0, stockUnits = 0 }
+    local t = { sold = 0, spent = 0, profit = 0, sales = 0, buys = 0 }
     if not data then return t end
     for _, sale in ipairs(data.sales) do
         if sale.t >= since then
@@ -340,10 +340,6 @@ function Ledger.Totals(since)
     end
     for _, buy in ipairs(data.buys) do
         if buy.t >= since then t.spent, t.buys = t.spent + buy.total, t.buys + 1 end
-        if buy.left > 0 then
-            t.stock = t.stock + buy.total / buy.qty * buy.left
-            t.stockUnits = t.stockUnits + buy.left
-        end
     end
     return t
 end

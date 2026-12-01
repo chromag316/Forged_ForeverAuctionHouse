@@ -4,8 +4,6 @@ local _, ns = ...
 -- (Ledger.lua), in the Sell from bags tab's list (ListTab.lua):
 --   Sales      sold for (after the cut), cost (first in, first out), profit
 --   Purchases  paid each and in all, how many are still unsold
---   Stock      what you bought and haven't sold: its cost and what it's
---              worth at today's market value (after the cut)
 --   Expired    expired and cancelled auctions, with the deposit lost (an
 --              estimate: the client's deposit for the sell view's duration)
 -- The bottom bar sums up the last 30 days.
@@ -67,25 +65,6 @@ function LedgerTab.Purchases()
     return NewestFirst(out)
 end
 
-function LedgerTab.Stock()
-    local out = {}
-    local data = ns.Ledger.Data()
-    local cut = ns.Strategy and ns.Strategy.AH_CUT or 0.05
-    for _, buy in ipairs(data and data.buys or {}) do
-        if buy.left > 0 then
-            local each = buy.total / buy.qty
-            local value = ns.History.Value(buy.key)
-            local worth = value and value * (1 - cut) * buy.left
-            local cost = each * buy.left
-            out[#out + 1] = { key = buy.key, itemID = ItemID(buy.key), name = buy.name, t = buy.t,
-                              count = buy.left, each = each, cost = cost, worth = worth,
-                              change = worth and (worth - cost), char = buy.char }
-        end
-    end
-    table.sort(out, function(a, b) return a.cost > b.cost end)
-    return out
-end
-
 -- Deposit lost on an expired or cancelled auction: the client's deposit
 -- for the sell view's selected duration (stackable items; others only with
 -- one in your bags). An estimate: the real one depended on the duration
@@ -126,13 +105,6 @@ local COLUMNS = {
         { "Unsold", 110, "RIGHT", function(r) return r.left end, "left" },
         { "When", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
-    stock = {
-        { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
-        { "Cost each", 120, "RIGHT", function(r) return Money(r.each) end, "each" },
-        { "Cost", 110, "RIGHT", function(r) return Money(r.cost) end, "cost" },
-        { "Worth now", 110, "RIGHT", function(r) return r.worth and Money(r.worth) or "---" end, "worth" },
-        { "Bought", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
-    },
     expired = {
         { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
         { "Deposit lost", 120, "RIGHT", function(r) return r.deposit and ("~" .. Money(r.deposit)) or "---" end, "deposit" },
@@ -145,14 +117,12 @@ local COLUMNS = {
 local TYPES = {
     { "sales", "Sales", LedgerTab.Sales },
     { "purchases", "Purchases", LedgerTab.Purchases },
-    { "stock", "Unsold stock", LedgerTab.Stock },
     { "expired", "Expired", LedgerTab.Expired },
 }
 
 local EMPTY = {
     sales = "No sales recorded yet. Sales are read from the \"Auction successful\" mails when you open your mailbox.",
     purchases = "No purchases recorded yet. Everything you buy in the auction house from now on is listed here.",
-    stock = "Nothing bought and still unsold.",
     expired = "No expired or cancelled auctions. They're read from their mails when you open your mailbox.",
 }
 
@@ -165,7 +135,6 @@ function LedgerTab.Summary(now)
     local text = ("Last %d days: sold %s after the cut (%d %s), profit %s, spent %s (%d %s)."):format(
         SUMMARY_DAYS, Money(t.sold), t.sales, t.sales == 1 and "sale" or "sales", Signed(t.profit),
         Money(t.spent), t.buys, t.buys == 1 and "purchase" or "purchases")
-    if t.stockUnits > 0 then text = text .. (" Unsold: %s at cost."):format(Money(t.stock)) end
     return text
 end
 
@@ -175,8 +144,6 @@ local function Tooltip(r, typeID)
     if typeID == "sales" and r.unmatched and r.unmatched > 0 then
         GameTooltip:AddLine(("No purchase recorded for %d of %d: no cost or profit for them."):format(
             r.unmatched, r.count), .8, .8, .8, true)
-    elseif typeID == "stock" and r.change then
-        GameTooltip:AddLine(("Worth vs. cost: %s"):format(Signed(r.change)), 1, 1, 1)
     elseif typeID == "expired" then
         GameTooltip:AddLine("The deposit is an estimate: the deposit for the sell view's duration.", .8, .8, .8, true)
     end
