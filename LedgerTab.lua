@@ -3,7 +3,7 @@ local _, ns = ...
 -- "Ledger" tab in Blizzard's auction house window: your own results
 -- (Ledger.lua), in the Sell from bags tab's list (ListTab.lua):
 --   Sales      sold for (after the cut), cost (first in, first out), profit
---   Purchases  paid each and in all, how many are still unsold
+--   Purchases  paid each and in all
 --   Expired    expired and cancelled auctions, with the deposit lost (an
 --              estimate: the client's deposit for the sell view's duration)
 -- The bottom bar sums up the last 30 days.
@@ -59,7 +59,7 @@ function LedgerTab.Purchases()
     local data = ns.Ledger.Data()
     for _, buy in ipairs(data and data.buys or {}) do
         out[#out + 1] = { key = buy.key, itemID = ItemID(buy.key), name = buy.name, t = buy.t,
-                          count = buy.qty, each = buy.total / buy.qty, total = buy.total, left = buy.left,
+                          count = buy.qty, each = buy.total / buy.qty, total = buy.total,
                           char = buy.char }
     end
     return NewestFirst(out)
@@ -102,7 +102,7 @@ local COLUMNS = {
         { "Count", 50, "RIGHT", function(r) return r.count end, "count" },
         { "Paid each", 120, "RIGHT", function(r) return Money(r.each) end, "each" },
         { "Paid", 110, "RIGHT", function(r) return Money(r.total) end, "total" },
-        { "Unsold", 110, "RIGHT", function(r) return r.left end, "left" },
+        { "", 110, "RIGHT", function() return "" end },
         { "When", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
     expired = {

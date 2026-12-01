@@ -442,10 +442,11 @@ end
 ------------------------------------------------------------------------
 
 -- View tabs: Blizzard's top tabs, as on the Ledger and Sell from bags
--- pages (ListTab.lua), on the right panel's border; the first one 48 in
--- from the panel's left, as there from the list's.
-local VIEW_TAB_X = 48
+-- pages (ListTab.lua), standing on the right panel's top, the first one at
+-- its left edge.
+local VIEW_TAB_X = 0
 local VIEW_TAB_GAP = 5
+local SEARCH_X = 70        -- clear of the portrait
 local CHART_HEIGHT = 40
 local BLOCK_LABELS = { "0-3", "3-6", "6-9", "9-12", "12-15", "15-18", "18-21", "21-24" }
 local DAY_LABELS = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
@@ -545,7 +546,7 @@ end
 
 local function BuildTiming(right)
     local timing = CreateFrame("Frame", nil, right)
-    timing:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -19 - 10)
+    timing:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -10)
     timing:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -16, PROFIT_HEIGHT + 8)
 
     timing.rows = {}
@@ -783,12 +784,12 @@ MarketTab.Search = Search
 -- forever). Left like ItemSellFrame (AuctionHouseSellFrameTemplate: 363
 -- wide, from 69 below the window's top to 2 above the money display, 4 in;
 -- "auctionhouse-background-sell-left", the item display at the top; no
--- tab above it). The search box is where the Buy view's is. Right like ItemSellList
--- (AuctionHouseItemListTemplate: 1 right of the left panel to 5 from the
--- window's right; view tabs on the border, "auctionhouse-background-sell-right"
--- from 19 down, refresh button at (-4, +30)).
+-- tab above it). The search box is at the window's left, after the
+-- portrait. Right: 1 right of the left panel and as tall, to ItemSellList's
+-- right edge (5 from the window's right); view tabs standing on its top,
+-- "auctionhouse-background-sell-right", refresh button at (-4, +30).
 --
--- Both panels, their backgrounds and borders are anchored to Blizzard's own
+-- The left panel, its background and border are anchored to Blizzard's own
 -- frames, so they match exactly (anchoring to a frame only reads its
 -- position); without them, the XML's values.
 ------------------------------------------------------------------------
@@ -912,24 +913,26 @@ end
 local function BuildRight(frame, left)
     local blizz = type(frame.ItemSellList) == "table" and frame.ItemSellList or nil
     local right = CreateFrame("Frame", nil, panel)
-    Copy(right, blizz, function()
-        right:SetPoint("TOPLEFT", left, "TOPRIGHT", 1, 0)
-        right:SetPoint("BOTTOMLEFT", left, "BOTTOMRIGHT", 1, 0)
+    -- As tall as the left panel (ItemSellList's border starts lower: its
+    -- header row sits above it).
+    right:SetPoint("TOPLEFT", left, "TOPRIGHT", 1, 0)
+    right:SetPoint("BOTTOMLEFT", left, "BOTTOMRIGHT", 1, 0)
+    if blizz and blizz.GetObjectType then
+        right:SetPoint("RIGHT", blizz, "RIGHT", 0, 0)
+    else
         right:SetPoint("RIGHT", frame, "RIGHT", -5, 0)
-    end)
+    end
 
     local bg = right:CreateTexture(nil, "BACKGROUND")
-    bg:SetAtlas("auctionhouse-background-sell-right", true)
-    Copy(bg, blizz and blizz.Background, function() bg:SetPoint("TOPLEFT", 3, -22) end)
+    bg:SetAtlas("auctionhouse-background-sell-right", false)
+    bg:SetPoint("TOPLEFT", 3, -3)
+    bg:SetPoint("BOTTOMRIGHT", -3, 3)
     local border = Border(right)
-    Copy(border, blizz and blizz.NineSlice, function()
-        border:SetPoint("TOPLEFT", 0, -19)
-        border:SetPoint("BOTTOMRIGHT")
-    end)
+    border:SetAllPoints()
     right.bg, right.border = bg, border
 
     -- View tabs, like the Ledger's: AuctionHouseFrameTopTabTemplate, standing
-    -- on the border (19 down), selection via PanelTemplates on our own
+    -- on the border, selection via PanelTemplates on our own
     -- container frame.
     local tabs = CreateFrame("Frame", nil, right)
     tabs:SetAllPoints()
@@ -943,7 +946,7 @@ local function BuildRight(frame, left)
         b:SetID(i)
         b:SetText(t[2])
         if i == 1 then
-            b:SetPoint("BOTTOMLEFT", right, "TOPLEFT", VIEW_TAB_X, -19)
+            b:SetPoint("BOTTOMLEFT", right, "TOPLEFT", VIEW_TAB_X, 0)
         else
             b:SetPoint("LEFT", tabs.Tabs[i - 1], "RIGHT", VIEW_TAB_GAP, 0)
         end
@@ -962,16 +965,16 @@ local function BuildRight(frame, left)
     -- The graph inside the list area (price labels on the left, day labels
     -- below, the legend at the top).
     right.plot = CreateFrame("Frame", nil, right)
-    right.plot:SetPoint("TOPLEFT", 66, -19 - 30)
+    right.plot:SetPoint("TOPLEFT", 66, -30)
     right.plot:SetPoint("BOTTOMRIGHT", -36, 26 + PROFIT_HEIGHT)
     right.lines, right.textures, right.labels = {}, {}, {}
     right.legend = right:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    right.legend:SetPoint("TOPRIGHT", -34, -19 - 9)
+    right.legend:SetPoint("TOPRIGHT", -34, -9)
     -- Colored words (the game font has no line/box glyphs).
     right.legend:SetText(("%sLowest|r   %sHighest|r   %sMarket value|r   %sSold/day|r"):format(
         Hex(LOW_COLOR), Hex(HIGH_COLOR), Hex(VALUE_COLOR), Hex(BAR_COLOR)))
     right.empty = right:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    right.empty:SetPoint("TOP", right, "TOP", 0, -19 - 45)
+    right.empty:SetPoint("TOP", right, "TOP", 0, -45)
     right.empty:SetPoint("LEFT", 45, 0)
     right.empty:SetPoint("RIGHT", -67, 0)
     right.empty:SetText("No price data for this item in the last 30 days.")
@@ -1046,15 +1049,11 @@ local function BuildPanel(frame)
     panel.left = BuildLeft(frame)
     panel.graph = BuildRight(frame, panel.left)
 
-    -- Search box exactly where the Buy view's is: on Blizzard's own search
-    -- box (SearchBar.SearchBox; anchoring only reads its position). Without
-    -- it, its position measured from the Buy view.
+    -- Search box at the window's left, just after the portrait, at the Buy
+    -- view's search box's height (-40) and size.
     local search = CreateFrame("EditBox", nil, panel, "SearchBoxTemplate")
-    local blizzSearch = type(frame.SearchBar) == "table" and frame.SearchBar.SearchBox
-    Copy(search, type(blizzSearch) == "table" and blizzSearch or nil, function()
-        search:SetPoint("TOPLEFT", frame, "TOPLEFT", 208, -40)
-        search:SetSize(245, 20)
-    end)
+    search:SetPoint("TOPLEFT", frame, "TOPLEFT", SEARCH_X, -40)
+    search:SetSize(245, 20)
     search:SetAutoFocus(false)
     search:SetScript("OnEnterPressed", function(self)
         self:ClearFocus()

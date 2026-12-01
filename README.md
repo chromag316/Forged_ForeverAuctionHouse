@@ -128,9 +128,9 @@ Features so far:
       created through LibAHTab so the tabs line up.
   - `/fah strategy` prints the top 5 in chat.
 - **Market tab**: a "Market" tab after Sell from bags, laid out like Blizzard's Sell view (its
-  panels, backgrounds and borders sit exactly on the Sell view's). Search for an item
-  with the search box, which is where the Buy view has its own (the only way to pick
-  one; with several matches, click one in the list).
+  left panel sits exactly on the Sell view's; the right one is as tall). Search for an
+  item with the search box at the window's top left (the only way to pick one; with
+  several matches, click one in the list).
   - Left panel (where the Sell view has its item and price inputs): the item, then rows
     in four groups: price (lowest now and how many are listed, market value, today's
     lowest, volatility, the 24-hour trend), demand (below), the order book and the
@@ -203,7 +203,7 @@ Features so far:
       out: a sale uses up your oldest purchases of the item made before it; units with
       no purchase behind them (farmed, crafted, bought before the Ledger) have no cost
       or profit (the tooltip says how many).
-    - Purchases: paid each and in all, and how many are still unsold.
+    - Purchases: paid each and in all.
     - Expired: expired and cancelled auctions, with an estimate of the deposit lost
       (the deposit for the sell view's selected duration).
     - The bottom bar: the last 30 days' sales, profit and spending. Click a row to open
