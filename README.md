@@ -171,8 +171,9 @@ several matches, click one in the list). Only items a scan has seen can be found
     ("50c (now +20%)"; "over 3 days" while there's less data than the period).
   - The lowest price by time of day (3-hour blocks, your local time) and by day of
     week, as bars around the item's usual level: green below it (a time to buy), red
-    above (a time to sell); faint with fewer than 2 scans behind them. Below: when
-    it's cheapest and when the most is listed.
+    above (a time to sell); faint with fewer than 2 scans behind them. Each bar is
+    labeled with its block's start (00:00 to 21:00, hh:mm). Below: when it's cheapest
+    and when the most is listed ("Cheapest at 18:00-21:00 and on Tue").
   - Collected by every scan: the price relative to the market value (so a trend
     doesn't look like a time pattern) and the quantity. Older scans count less (half
     every 10 days); nothing older than 30 days.

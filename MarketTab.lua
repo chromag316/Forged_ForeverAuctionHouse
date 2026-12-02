@@ -447,7 +447,14 @@ local VIEW_TAB_X = 0
 local VIEW_TAB_GAP = 1
 local SEARCH_X = 70        -- clear of the portrait
 local CHART_HEIGHT = 40
-local BLOCK_LABELS = { "0-3", "3-6", "6-9", "9-12", "12-15", "15-18", "18-21", "21-24" }
+-- Time-of-day blocks in ISO 8601 hh:mm: the bars show each block's start,
+-- the summary the whole block ("18:00-21:00").
+local BLOCK_LABELS, BLOCK_RANGES = {}, {}
+for i = 1, 8 do
+    local from, to = (i - 1) * 3, i * 3
+    BLOCK_LABELS[i] = ("%02d:00"):format(from)
+    BLOCK_RANGES[i] = ("%02d:00-%02d:00"):format(from, to)
+end
 local DAY_LABELS = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
 local MIN_SCALE = 0.05     -- bars: +-5% fills half the chart at least
 local NEUTRAL = 0.02       -- within +-2%: gray
@@ -468,7 +475,8 @@ function MarketTab.AverageText(avg, days, period, price)
     return text
 end
 
--- "Cheapest at 3-6 h and on Tue; most listed at 18-21 h and on Sun." from
+-- "Cheapest at 03:00-06:00 and on Tue; most listed at 18:00-21:00 and on
+-- Sun." from
 -- Market.Timing (each part needs two slots with data to compare).
 function MarketTab.TimingSummary(t)
     local function best(slots, labels, field, lowest)
@@ -481,10 +489,10 @@ function MarketTab.TimingSummary(t)
         if count >= 2 then return labels[found] end
     end
     local function part(prefix, field, lowest)
-        local hour = best(t.hours, BLOCK_LABELS, field, lowest)
+        local hour = best(t.hours, BLOCK_RANGES, field, lowest)
         local day = best(t.days, DAY_LABELS, field, lowest)
-        if hour and day then return ("%s at %s h and on %s"):format(prefix, hour, day) end
-        if hour then return ("%s at %s h"):format(prefix, hour) end
+        if hour and day then return ("%s at %s and on %s"):format(prefix, hour, day) end
+        if hour then return ("%s at %s"):format(prefix, hour) end
         if day then return ("%s on %s"):format(prefix, day) end
     end
     local cheap, listed = part("Cheapest", "price", true), part("most listed", "quantity", false)
@@ -572,7 +580,7 @@ local function BuildTiming(right)
         chart:SetPoint("TOPRIGHT", timing, "TOPRIGHT", -4, y - 14)
         return chart
     end
-    timing.hours = Section("Lowest price by time of day (hours, your local time)", -48, BLOCK_LABELS)
+    timing.hours = Section("Lowest price by time of day (3-hour blocks, your local time)", -48, BLOCK_LABELS)
     timing.days = Section("Lowest price by day of week", -48 - 92, DAY_LABELS)
 
     timing.summary = timing:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
