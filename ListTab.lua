@@ -15,6 +15,8 @@ local _, ns = ...
 --                           after the Item column, the last one to the
 --                           list's right edge
 --   spec.summary()          the bottom bar text
+--   spec.summaryInList      show the summary at the bottom of the list
+--                           instead (the rows end above it)
 --   spec.legend             optional text at the window's top left, beside
 --                           the portrait (a few lines)
 --   spec.emptyText(typeID)  shown for an empty list
@@ -34,6 +36,7 @@ local LIST_LEFT = 4
 -- List background: the Post Auctions list's (ItemSellList backgroundAtlas).
 local BACKGROUND_ATLAS = "auctionhouse-background-sell-right"
 local HEADER_HEIGHT = 19  -- Blizzard's header buttons
+local LIST_SUMMARY_HEIGHT = 22 -- room under the rows for spec.summaryInList
 local HEADER_OVERLAP = 2
 -- Type tabs: first tab's top-left from the auction house window's top-left
 -- (Blizzard's Auctions sub-tab: AuctionsFrame at (5, -42), tab at (47, -1)).
@@ -247,20 +250,24 @@ function ns.NewListTab(spec)
         -- Summary in the window's bottom bar, right after Blizzard's money
         -- display (where the scan status shows on the Buy view). Parented to
         -- the panel, so it's only shown on this tab; hidden while a scan runs,
-        -- since the scan status shows in its place then.
+        -- since the scan status shows in its place then. With
+        -- spec.summaryInList it goes in the list's bottom instead (placed
+        -- with the list below).
         panel.summary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        local money = frame.MoneyFrameBorder or frame.MoneyFrameInset
-        if money then
-            panel.summary:SetPoint("LEFT", money, "RIGHT", 12, 0)
-        else
-            panel.summary:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 180, 10)
-        end
-        panel.summary:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
         panel.summary:SetJustifyH("LEFT")
         panel.summary:SetWordWrap(false)
-        panel.summary:SetShown(not (ns.FullScan and ns.FullScan.IsScanning()))
-        ns:Listen("SCAN_STARTED", function() panel.summary:Hide() end)
-        ns:Listen("SCAN_FINISHED", function() panel.summary:Show() end)
+        if not spec.summaryInList then
+            local money = frame.MoneyFrameBorder or frame.MoneyFrameInset
+            if money then
+                panel.summary:SetPoint("LEFT", money, "RIGHT", 12, 0)
+            else
+                panel.summary:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 180, 10)
+            end
+            panel.summary:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
+            panel.summary:SetShown(not (ns.FullScan and ns.FullScan.IsScanning()))
+            ns:Listen("SCAN_STARTED", function() panel.summary:Hide() end)
+            ns:Listen("SCAN_FINISHED", function() panel.summary:Show() end)
+        end
 
         -- Type tabs, like the Auctions/Bids tabs on Blizzard's Auctions page:
         -- AuctionHouseFrameTopTabTemplate, the first one's top-left at (52, -43)
@@ -482,7 +489,11 @@ function ns.NewListTab(spec)
         local scrollBox = CreateFrame("Frame", nil, list, "WowScrollBoxList")
         scrollBox:SetPoint("TOPLEFT", headerContainer, "BOTTOMLEFT", 0, -6)
         scrollBox:SetPoint("RIGHT", headerContainer, "RIGHT", 0, 0)
-        scrollBox:SetPoint("BOTTOM", list, "BOTTOM", 0, 3)
+        scrollBox:SetPoint("BOTTOM", list, "BOTTOM", 0, 3 + (spec.summaryInList and LIST_SUMMARY_HEIGHT or 0))
+        if spec.summaryInList then
+            panel.summary:SetPoint("BOTTOMLEFT", list, "BOTTOMLEFT", 10, 9)
+            panel.summary:SetPoint("RIGHT", list, "RIGHT", -10, 0)
+        end
         local scrollBar = CreateFrame("EventFrame", nil, list, "MinimalScrollBar")
         scrollBar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT", 9, 0)
         scrollBar:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMRIGHT", 9, 4)

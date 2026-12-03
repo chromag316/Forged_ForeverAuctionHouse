@@ -68,7 +68,7 @@ local function Summary()
         if s.salesPerDay then withSales = withSales + 1 end
     end
     local Count = ns.FullScan and ns.FullScan.Count or tostring
-    return ("Market: %s items tracked, %s listed, %s with sales data. Last full scan: %s."):format(
+    return ("%s items tracked, %s listed, %s with sales data. Last full scan: %s."):format(
         Count(tracked), Count(listed), Count(withSales), Ago(ns.Market.LastScan()))
 end
 

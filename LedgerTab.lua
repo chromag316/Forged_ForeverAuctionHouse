@@ -145,7 +145,7 @@ end
 
 local tab = ns.NewListTab({
     id = "Ledger", text = "Ledger", panelName = "ForgedForeverAHLedgerPanel",
-    types = TYPES, columns = COLUMNS, summary = LedgerTab.Summary,
+    types = TYPES, columns = COLUMNS, summary = LedgerTab.Summary, summaryInList = true,
     emptyText = function(t) return EMPTY[t] end,
     countText = function(n) return n .. (n == 1 and " entry" or " entries") end,
     onClick = function(r) if r.key and ns.StrategyTab then ns.StrategyTab.OpenInBuyView(r) end end,

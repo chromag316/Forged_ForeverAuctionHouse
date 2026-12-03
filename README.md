@@ -191,7 +191,7 @@ Your own results, for all your characters on the realm and faction, kept 90 days
   estimate of the Deposit Loss (the deposit for the Sell page's selected duration).
 - Each list ends with how long ago, right-aligned. Click a header to sort; click a
   row to open the item in Blizzard's Buy page.
-- The bottom bar: the last 30 days' sales and spending.
+- Below the list: the last 30 days' sales and spending.
 - Recorded: purchases when they go through in Blizzard's Buy page (stackable items
   when the server confirms, other items when a buyout completes; bids aren't
   purchases); sales and expired or cancelled auctions from their mails, read when
