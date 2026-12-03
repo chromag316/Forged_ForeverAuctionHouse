@@ -27,7 +27,7 @@ const WOW = `
   C_AddOns C_AuctionHouse C_Container C_Item C_MerchantFrame C_Timer
   CreateDataProvider CreateFrame CreateScrollBoxListLinearView Enum
   ForgedForeverAHPercentCellMixin ForgedForeverAuctionHouseDB
-  GameTooltip GameTooltipMoneyFormat GameTooltipText GameTooltip_Hide
+  GameTooltip GameTooltipMoneyFormat GameTooltipText GameTooltip_Hide ChatFrameUtil ChatEdit_InsertLink
   GetMerchantItemInfo GetMerchantItemLink GetMerchantNumItems GetMoneyString
   GetNormalizedRealmName GetRealmName GetTime ITEM_QUALITY_COLORS ItemLocation
   LibStub MoneyFormatterUtil NUM_BAG_SLOTS NUM_TOTAL_EQUIPPED_BAG_SLOTS NineSliceUtil

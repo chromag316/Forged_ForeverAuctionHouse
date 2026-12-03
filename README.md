@@ -112,6 +112,8 @@ Price suggestions for what's in your bags.
 
 Everything about one item. Search for it with the search box at the top left (with
 several matches, click one in the list). Only items a scan has seen can be found.
+As on the Buy page, shift-click an item (in your bags, on the character sheet or a
+link in chat) while the search box has focus to put its name in the box.
 
 - **Left panel**, in four groups:
   - **Price**: lowest now and how many are listed, market value, today's lowest,

@@ -628,4 +628,21 @@ eq(g.plot.shown, true, "back to the history"); eq(g.timing.shown, false, "timing
 eq(g.labels[1].shown, true, "labels back with the graph")
 M.Show(nil)
 eq(g.timing.shown, false, "no item: no timing")
+-- shift-click an item into the Market search box (only while it has focus)
+local sb = mpanel.search
+local focus = false
+sb.HasFocus = function() return focus end
+sb.IsVisible = function() return true end
+sb:SetText("old")
+MT.InsertLink("|cffffffff|Hitem:100::::::::|h[Cloth]|h|r")
+eq(sb.text, "old", "no focus: box unchanged")
+focus = true
+MT.InsertLink("|cffffffff|Hitem:100::::::::|h[Cloth]|h|r")
+eq(sb.text, "Cloth", "item link: name in the box")
+MT.InsertLink("|cffffffff|Hitem:555::::::::|h[Unknown Thing]|h|r")
+eq(sb.text, "Unknown Thing", "uncached item: name from the link")
+MT.InsertLink("|cff0070dd|Hbattlepet:1:1:3:150:10:10:0|h[Mr. Pet]|h|r")
+eq(sb.text, "Mr. Pet", "battle pet link")
+MT.InsertLink("|Hspell:133|h[Fireball]|h")
+eq(sb.text, "Mr. Pet", "other links ignored")
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILURES\n"))

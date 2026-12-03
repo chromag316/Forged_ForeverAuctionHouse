@@ -1093,6 +1093,27 @@ local function BuildPanel(frame)
     end)
     panel.search = search
 
+    -- Shift-click an item (bags, character sheet, a chat link) while the box
+    -- has focus: its name goes into the box, as on Blizzard's Buy view
+    -- (Blizzard's InsertLink fills its own search box the same way).
+    local function InsertLink(text)
+        if type(text) ~= "string" or not search:IsVisible() or not search:HasFocus() then return end
+        local name
+        if text:find("battlepet:", 1, true) then
+            name = text:match("%[(.+)%]")
+        elseif text:find("item:", 1, true) then
+            name = GetItemInfo(text) or text:match("%[(.+)%]")
+        end
+        if name then search:SetText(name) end
+    end
+    MarketTab.InsertLink = InsertLink
+    if ChatFrameUtil and ChatFrameUtil.InsertLink then
+        hooksecurefunc(ChatFrameUtil, "InsertLink", InsertLink)
+    end
+    if ChatEdit_InsertLink then
+        hooksecurefunc("ChatEdit_InsertLink", InsertLink)
+    end
+
     panel.hint = panel.left:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     panel.hint:SetPoint("TOP", panel.left, "TOP", 0, -60)
     panel.hint:SetPoint("LEFT", panel.left, "LEFT", 30, 0)
