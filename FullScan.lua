@@ -335,7 +335,7 @@ end)
 
 ns:Listen("AUCTION_UI_LOADED", function(frame)
     button = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    button:SetSize(110, 22)
+    button:SetSize(90, 22)
     button:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, 5)
     button:SetText("Full Scan")
     button:SetScript("OnClick", function()
@@ -361,11 +361,11 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
     status = statusFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     local money = frame.MoneyFrameBorder or frame.MoneyFrameInset
     if money then
-        status:SetPoint("LEFT", money, "RIGHT", 12, 0)
+        status:SetPoint("LEFT", money, "RIGHT", 12, 1)
     else
-        status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 180, 10)
+        status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 180, 11)
     end
-    status:SetPoint("RIGHT", button, "LEFT", -10, 0)
+    status:SetPoint("RIGHT", button, "LEFT", -10, 1)
     status:SetJustifyH("LEFT")
     status:SetWordWrap(false)
 
