@@ -15,8 +15,8 @@ local _, ns = ...
 --                           after the Item column, the last one to the
 --                           list's right edge
 --   spec.summary()          the bottom bar text
---   spec.summaryInList      show the summary at the bottom of the list
---                           instead (the rows end above it)
+--   spec.summaryInList      show the summary in a bordered box under the
+--                           list instead (the list ends above it)
 --   spec.legend             optional text at the window's top left, beside
 --                           the portrait (a few lines)
 --   spec.emptyText(typeID)  shown for an empty list
@@ -36,7 +36,8 @@ local LIST_LEFT = 4
 -- List background: the Post Auctions list's (ItemSellList backgroundAtlas).
 local BACKGROUND_ATLAS = "auctionhouse-background-sell-right"
 local HEADER_HEIGHT = 19  -- Blizzard's header buttons
-local LIST_SUMMARY_HEIGHT = 22 -- room under the rows for spec.summaryInList
+-- spec.summaryInList: the box's height and its gap to the list above.
+local SUMMARY_BOX_HEIGHT, SUMMARY_BOX_GAP = 26, 2
 local HEADER_OVERLAP = 2
 -- Type tabs: first tab's top-left from the auction house window's top-left
 -- (Blizzard's Auctions sub-tab: AuctionsFrame at (5, -42), tab at (47, -1)).
@@ -251,7 +252,7 @@ function ns.NewListTab(spec)
         -- display (where the scan status shows on the Buy view). Parented to
         -- the panel, so it's only shown on this tab; hidden while a scan runs,
         -- since the scan status shows in its place then. With
-        -- spec.summaryInList it goes in the list's bottom instead (placed
+        -- spec.summaryInList it goes in a box under the list instead (made
         -- with the list below).
         panel.summary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         panel.summary:SetJustifyH("LEFT")
@@ -341,22 +342,29 @@ function ns.NewListTab(spec)
         --   refresh:   RefreshFrame (200x20) at the list's top right (-4, +34)
         local list = CreateFrame("Frame", nil, panel)
         list:SetPoint("TOPLEFT", tabs.Tabs[1], "BOTTOMLEFT", LIST_LEFT - TYPE_TAB_X, 1)
-        -- Bottom: the money display's top (25 up: anchored at y = 6, 19 high) + 2.
-        list:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -5, 27)
+        -- Bottom: the money display's top (25 up: anchored at y = 6, 19 high) + 2;
+        -- with spec.summaryInList, above the summary box that takes that place.
+        local listBottom = 27
+        if spec.summaryInList then listBottom = listBottom + SUMMARY_BOX_HEIGHT + SUMMARY_BOX_GAP end
+        list:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -5, listBottom)
         panel.list = list
 
         -- Border: like AuctionHouseBackgroundTemplate, a NineSlicePanelTemplate
         -- child whose layout comes from the parent's layoutType.
-        list.layoutType = "InsetFrameTemplate"
-        local okBorder, border = pcall(CreateFrame, "Frame", nil, list, "NineSlicePanelTemplate")
-        if okBorder then
-            if NineSliceUtil and NineSliceUtil.ApplyLayoutByName then
-                NineSliceUtil.ApplyLayoutByName(border, "InsetFrameTemplate")
+        local function NewBorder(parent)
+            parent.layoutType = "InsetFrameTemplate"
+            local ok, b = pcall(CreateFrame, "Frame", nil, parent, "NineSlicePanelTemplate")
+            if ok then
+                if NineSliceUtil and NineSliceUtil.ApplyLayoutByName then
+                    NineSliceUtil.ApplyLayoutByName(b, "InsetFrameTemplate")
+                end
+            else
+                b = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
+                if type(b.Bg) == "table" and b.Bg.Hide then b.Bg:Hide() end
             end
-        else
-            border = CreateFrame("Frame", nil, list, "InsetFrameTemplate")
-            if type(border.Bg) == "table" and border.Bg.Hide then border.Bg:Hide() end
+            return b
         end
+        local border = NewBorder(list)
         border:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -HEADER_HEIGHT)
         border:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", 0, 0)
         panel.border = border
@@ -372,6 +380,22 @@ function ns.NewListTab(spec)
         bg:SetPoint("TOPLEFT", list, "TOPLEFT", 3, -(HEADER_HEIGHT + 3))
         bg:SetAtlas(BACKGROUND_ATLAS)
         panel.bg = bg
+
+        -- Summary box (spec.summaryInList): under the list, from its left edge
+        -- to the window's bottom strip, with the list's border and background.
+        local box, boxBorder, boxBg
+        if spec.summaryInList then
+            box = CreateFrame("Frame", nil, panel)
+            box:SetPoint("TOPLEFT", list, "BOTTOMLEFT", 0, -SUMMARY_BOX_GAP)
+            box:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -5, 27)
+            boxBg = box:CreateTexture(nil, "BACKGROUND")
+            boxBg:SetAtlas(BACKGROUND_ATLAS)
+            boxBorder = NewBorder(box)
+            panel.summary:SetParent(box)
+            panel.summary:SetPoint("LEFT", box, "LEFT", 10, 0)
+            panel.summary:SetPoint("RIGHT", box, "RIGHT", -10, 0)
+            panel.summaryBox = box
+        end
         -- Background and border edges: the same distance from the list's edges as
         -- on Blizzard's own Post Auctions list (ItemSellList; else the Auctions
         -- list), read when the panel opens. Only reading, no taint. Blizzard
@@ -408,6 +432,15 @@ function ns.NewListTab(spec)
             border:ClearAllPoints()
             border:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -HEADER_HEIGHT)
             border:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", -(nsRight or 0), nsBottom or 0)
+            if box then
+                -- Same right edges as the list's border and background.
+                boxBorder:ClearAllPoints()
+                boxBorder:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
+                boxBorder:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -(nsRight or 0), 0)
+                boxBg:ClearAllPoints()
+                boxBg:SetPoint("TOPLEFT", box, "TOPLEFT", 3, -3)
+                boxBg:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -(bgRight or 22), 3)
+            end
             panel.layoutInfo = info
         end
         panel.MatchBackground = MatchBackground
@@ -489,11 +522,7 @@ function ns.NewListTab(spec)
         local scrollBox = CreateFrame("Frame", nil, list, "WowScrollBoxList")
         scrollBox:SetPoint("TOPLEFT", headerContainer, "BOTTOMLEFT", 0, -6)
         scrollBox:SetPoint("RIGHT", headerContainer, "RIGHT", 0, 0)
-        scrollBox:SetPoint("BOTTOM", list, "BOTTOM", 0, 3 + (spec.summaryInList and LIST_SUMMARY_HEIGHT or 0))
-        if spec.summaryInList then
-            panel.summary:SetPoint("BOTTOMLEFT", list, "BOTTOMLEFT", 10, 9)
-            panel.summary:SetPoint("RIGHT", list, "RIGHT", -10, 0)
-        end
+        scrollBox:SetPoint("BOTTOM", list, "BOTTOM", 0, 3)
         local scrollBar = CreateFrame("EventFrame", nil, list, "MinimalScrollBar")
         scrollBar:SetPoint("TOPLEFT", scrollBox, "TOPRIGHT", 9, 0)
         scrollBar:SetPoint("BOTTOMLEFT", scrollBox, "BOTTOMRIGHT", 9, 4)
