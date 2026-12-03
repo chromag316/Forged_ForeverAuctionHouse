@@ -475,9 +475,9 @@ function MarketTab.AverageText(avg, days, period, price)
     return text
 end
 
--- "Cheapest at 03:00-06:00 and on Tue; most listed at 18:00-21:00 and on
--- Sun." from
--- Market.Timing (each part needs two slots with data to compare).
+-- "Cheapest: 03:00-06:00, Tue. Most listed: 18:00-21:00, Sun." from
+-- Market.Timing (short, to fit one line; each part needs two slots with data
+-- to compare).
 function MarketTab.TimingSummary(t)
     local function best(slots, labels, field, lowest)
         local found, value, count = nil, nil, 0
@@ -491,13 +491,12 @@ function MarketTab.TimingSummary(t)
     local function part(prefix, field, lowest)
         local hour = best(t.hours, BLOCK_RANGES, field, lowest)
         local day = best(t.days, DAY_LABELS, field, lowest)
-        if hour and day then return ("%s at %s and on %s"):format(prefix, hour, day) end
-        if hour then return ("%s at %s"):format(prefix, hour) end
-        if day then return ("%s on %s"):format(prefix, day) end
+        if hour and day then return ("%s: %s, %s."):format(prefix, hour, day) end
+        if hour or day then return ("%s: %s."):format(prefix, hour or day) end
     end
-    local cheap, listed = part("Cheapest", "price", true), part("most listed", "quantity", false)
+    local cheap, listed = part("Cheapest", "price", true), part("Most listed", "quantity", false)
     if not cheap then return "" end
-    return cheap .. (listed and ("; " .. listed) or "") .. "."
+    return cheap .. (listed and (" " .. listed) or "")
 end
 
 local function Chart(parent, labels)
@@ -587,6 +586,7 @@ local function BuildTiming(right)
     timing.summary:SetPoint("BOTTOMLEFT", timing, "BOTTOMLEFT", 4, 14)
     timing.summary:SetPoint("RIGHT", timing, "RIGHT", 0, 0)
     timing.summary:SetJustifyH("LEFT")
+    timing.summary:SetWordWrap(false)
     timing.note = timing:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     timing.note:SetPoint("BOTTOMLEFT", timing, "BOTTOMLEFT", 4, 0)
     timing.note:SetPoint("RIGHT", timing, "RIGHT", 0, 0)

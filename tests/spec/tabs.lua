@@ -590,9 +590,9 @@ eq(MT.AverageText(50, 1, 7, 40), "50c over 1 day (now -20%)", "one day")
 eq(MT.AverageText(nil, 0, 7, 40), "---", "no average")
 local tm = { hours = { [2] = { price = 0.9, quantity = 0.5 }, [7] = { price = 1.1, quantity = 1.5 } },
              days = { [2] = { price = 0.95, quantity = 2 }, [7] = { price = 1.05, quantity = 0.2 } } }
-eq(MT.TimingSummary(tm), "Cheapest at 03:00-06:00 and on Tue; most listed at 18:00-21:00 and on Tue.", "summary")
+eq(MT.TimingSummary(tm), "Cheapest: 03:00-06:00, Tue. Most listed: 18:00-21:00, Tue.", "summary")
 tm.days = { [3] = { price = 1, quantity = 1 } }
-eq(MT.TimingSummary(tm), "Cheapest at 03:00-06:00; most listed at 18:00-21:00.", "one weekday: hours only")
+eq(MT.TimingSummary(tm), "Cheapest: 03:00-06:00. Most listed: 18:00-21:00.", "one weekday: hours only")
 eq(MT.TimingSummary({ hours = {}, days = {} }), "", "no data: no summary")
 local g = mpanel.graph
 
