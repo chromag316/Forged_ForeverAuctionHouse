@@ -21,11 +21,14 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
 
 ![Buy page](screenshots/screenshot-1.jpg)
 
-- **Full Scan**: a button at the bottom right. It searches the whole auction house
+- **Full Scan**: a button at the bottom right, on every page except an opened item
+  and Auctions (Blizzard's own buttons are there). It searches the whole auction house
   (an empty search) and loads every page as fast as the server's rate limit allows.
   Every item's lowest price goes into the price history, and the pages show up in
   Blizzard's results list as they arrive. Progress is shown at the bottom, right
-  after your money; the end message is also printed in chat.
+  after your money; the end message is printed in chat.
+- **Bottom bar**: while no scan runs it sums up the market data: items tracked,
+  listed, with sales data, and the time of the last full scan.
   - While starting: `Rate limited. Waiting before starting...` (the server's rate
     limit isn't ready yet), then `Waiting for server response...` until the first page.
   - Progress: `Scanning... (1,180 of ~1,830 items)`. The total is an estimate from the
@@ -38,8 +41,7 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
     `Stopped: Server timeout`, `Stopped: Server error`.
   - It stops when the list is complete, when you click **Stop Scan** or start your
     own search, or when the auction house closes. It keeps going when you open an
-    item or change tabs; there the scan status takes the place of the page's own
-    text in the bottom bar until the scan ends.
+    item or change tabs, and its progress shows in the bottom bar there too.
   - A scan only gives the lowest price per item, not every auction. Forever's
     `ReplicateItems` ("get all") does nothing, so a paged search is the only way.
 - **Auto scan**: a scan also starts by itself shortly after the auction house opens
@@ -97,8 +99,6 @@ Price suggestions for what's in your bags.
 - Hover a row for the item tooltip and how old its price is ("Price from scan 6 min
   ago" or "Price checked just now"). Click a row to open Blizzard's Sell page with the
   item in it.
-- The bottom bar sums up the market data: items tracked, listed, with sales data,
-  and the time of the last full scan.
 - It refreshes when opened, when your bags change and after each scan. The refresh
   button recalculates from your bags and the stored prices; it doesn't ask the server.
 - Item names are shown as in Blizzard's Buy list: items with a random suffix have

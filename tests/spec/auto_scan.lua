@@ -222,7 +222,10 @@ eq(FS.END_TEXT.done_auto:format(FS.Count(4210), 95), "Scan complete: 4,210 items
 eq(FS.END_TEXT.timeout, "Stopped: Server timeout", "timeout text")
 eq(FS.END_TEXT.error, "Stopped: Server error", "error text")
 
--- live: waiting text stays until the first page, then progress
+-- live: waiting text stays until the first page, then progress; after the
+-- end the idle text (market summary) and the end message in chat
+FS.SetIdleText(function() return "IDLE" end)
+eq(st.text, "IDLE", "idle text shown when set")
 ns.db.autoscan = true
 ns.db.scan_estimate = {}
 fire("AUCTION_HOUSE_CLOSED")
@@ -234,15 +237,17 @@ eq(st.text, "Waiting for server response...", "waiting for the first page")
 serveFirst()
 eq(st.text, "Scanning... (100 items)", "progress after first page (no estimate yet)")
 serveMore(); serveMore()
-eq(tostring(st.text):match("^Full scan complete: 300 items %(%d+s%)$") ~= nil, true, "status shows end message: " .. tostring(st.text))
+eq(st.text, "IDLE", "idle text after the scan")
+eq(printed[#printed]:match("^.*Full scan complete: 300 items %(%d+s%)$") ~= nil, true, "end message in chat: " .. tostring(printed[#printed]))
 button.scripts.OnClick(); ready_tick(); serveFirst()
 eq(st.text, "Scanning... (100 of ~300 items)", "next scan uses the estimate")
 button.scripts.OnClick()
-eq(tostring(st.text):match("^Stopped by user: 100 items %(%d+s%)$") ~= nil, true, "stop message in status: " .. tostring(st.text))
+eq(st.text, "IDLE", "idle text after stopping")
+eq(printed[#printed]:match("Stopped by user: 100 items %(%d+s%)$") ~= nil, true, "stop message in chat: " .. tostring(printed[#printed]))
 eq(FS.Estimate(), 300, "a stopped scan doesn't change the estimate")
 -- server error
 button.scripts.OnClick(); ready_tick(); fire("AUCTION_HOUSE_BROWSE_FAILURE")
-eq(st.text, "Stopped: Server error", "server error message")
+eq(printed[#printed]:match("Stopped: Server error$") ~= nil, true, "server error message in chat")
 -- leaving the Buy view: no message, status keeps the progress
 fire("AUCTION_HOUSE_CLOSED")
 open(); ready_tick(); serveFirst()
@@ -272,7 +277,7 @@ eq(ns.FullScan.IsScanning(), true, "auto scan running")
 check:SetChecked(false); check.scripts.OnClick(check)
 eq(ns.db.autoscan, false, "setting saved off")
 eq(ns.FullScan.IsScanning(), false, "unchecking stops the auto scan")
-eq(tostring(st.text):match("^Stopped by user") ~= nil, true, "stop message: " .. tostring(st.text))
+eq(printed[#printed]:match("Stopped by user") ~= nil, true, "stop message: " .. tostring(printed[#printed]))
 AuctionHouseFrame:SetDisplayMode(ItemBuy); AuctionHouseFrame:SetDisplayMode(Buy); ready_tick()
 eq(ns.FullScan.IsScanning(), false, "no resume after unchecking")
 -- unchecking doesn't stop a manual Full Scan

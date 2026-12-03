@@ -30,9 +30,12 @@
      5. `Stopped: Server timeout`: no page arrived for 20 seconds.
      6. `Stopped: Server error`: the server reported a browse failure.
    - A completed scan's count becomes the next estimate.
-   - Opening an item or changing tabs doesn't stop a scan. Off the Buy view the scan
-     status replaces the page's own bottom bar text until the scan ends.
-4. ~~**"Auto scan" checkbox**~~ Done: at the bottom of the Buy view, left of the Full
+   - Opening an item or changing tabs doesn't stop a scan; its progress shows in the
+     bottom bar on every page. With no scan running the bottom bar shows the market
+     summary (items tracked, listed, with sales data, last full scan); end messages
+     go to chat.
+4. ~~**"Auto scan" checkbox**~~ Done: at the bottom of every page except an opened
+   item and Auctions, left of the Full
    Scan button (Blizzard checkbox template). It turns item 1 on or off; the setting is
    saved. Turning it on takes effect the next time the auction house opens; turning it
    off also stops a running auto scan (a Full Scan keeps going).

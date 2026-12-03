@@ -59,6 +59,8 @@ local function Ago(t)
 end
 StrategyTab.Ago = Ago
 
+-- The market summary: the bottom bar's text on every tab while no scan runs
+-- (FullScan.lua shows it).
 local function Summary()
     local tracked, listed, withSales = 0, 0, 0
     for _, key in ipairs(ns.Market.Keys()) do
@@ -71,6 +73,8 @@ local function Summary()
     return ("%s items tracked, %s listed, %s with sales data. Last full scan: %s."):format(
         Count(tracked), Count(listed), Count(withSales), Ago(ns.Market.LastScan()))
 end
+StrategyTab.Summary = Summary
+if ns.FullScan then ns.FullScan.SetIdleText(Summary) end
 
 -- How old the row's price is, and the data confidence behind its figures.
 local function Tooltip(r)
@@ -136,7 +140,7 @@ end
 
 local tab = ns.NewListTab({
     id = TAB_ID, text = TAB_TEXT, panelName = "ForgedForeverAHStrategyPanel",
-    types = TYPES, columns = COLUMNS, summary = Summary,
+    types = TYPES, columns = COLUMNS,
     legend = "|cffffd100high:|r the lowest listing is 10% or more above market value.\n"
         .. "|cffffd100rising:|r the 24-hour price trend is up 5% or more.\n"
         .."|cffffd100few data:|r there's little price history behind the numbers.",

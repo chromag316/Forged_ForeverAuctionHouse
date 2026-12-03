@@ -3,7 +3,7 @@ local _, ns = ...
 -- A list tab in Blizzard's auction house window: type tabs at the top (like
 -- the Auctions/Bids tabs on Blizzard's Auctions page; hidden with one type), a list built like
 -- Blizzard's item lists (headers that sort, a virtual scroll list), a
--- refresh button and a summary line in the window's bottom bar. Used by the
+-- refresh button and an optional summary line under the list. Used by the
 -- Sell From Bags tab (StrategyTab.lua) and the Ledger tab (LedgerTab.lua).
 --
 -- ns.NewListTab(spec) -> tab
@@ -14,9 +14,8 @@ local _, ns = ...
 --                           text(row), sort field }; laid out per type
 --                           after the Item column, the last one to the
 --                           list's right edge
---   spec.summary()          the bottom bar text
---   spec.summaryInList      show the summary in a bordered box under the
---                           list instead (the list ends above it)
+--   spec.summary()          optional: text for a bordered box under the
+--                           list (the list ends above it)
 --   spec.legend             optional text at the window's top left, beside
 --                           the portrait (a few lines)
 --   spec.emptyText(typeID)  shown for an empty list
@@ -36,7 +35,7 @@ local LIST_LEFT = 4
 -- List background: the Post Auctions list's (ItemSellList backgroundAtlas).
 local BACKGROUND_ATLAS = "auctionhouse-background-sell-right"
 local HEADER_HEIGHT = 19  -- Blizzard's header buttons
--- spec.summaryInList: the box's height and its gap to the list above.
+-- spec.summary: the box's height and its gap to the list above.
 local SUMMARY_BOX_HEIGHT, SUMMARY_BOX_GAP = 26, 2
 local HEADER_OVERLAP = 2
 -- Type tabs: first tab's top-left from the auction house window's top-left
@@ -226,7 +225,7 @@ function ns.NewListTab(spec)
                 if PanelTemplates_SetTab then PanelTemplates_SetTab(panel.typeTabs, i) end
             end
         end
-        panel.summary:SetText(spec.summary())
+        if spec.summary then panel.summary:SetText(spec.summary()) end
         DrawRows()
     end
 
@@ -247,28 +246,6 @@ function ns.NewListTab(spec)
         panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -30)
         panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, 28)
         panel:Hide()
-
-        -- Summary in the window's bottom bar, right after Blizzard's money
-        -- display (where the scan status shows on the Buy view). Parented to
-        -- the panel, so it's only shown on this tab; hidden while a scan runs,
-        -- since the scan status shows in its place then. With
-        -- spec.summaryInList it goes in a box under the list instead (made
-        -- with the list below).
-        panel.summary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        panel.summary:SetJustifyH("LEFT")
-        panel.summary:SetWordWrap(false)
-        if not spec.summaryInList then
-            local money = frame.MoneyFrameBorder or frame.MoneyFrameInset
-            if money then
-                panel.summary:SetPoint("LEFT", money, "RIGHT", 12, 0)
-            else
-                panel.summary:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 180, 10)
-            end
-            panel.summary:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
-            panel.summary:SetShown(not (ns.FullScan and ns.FullScan.IsScanning()))
-            ns:Listen("SCAN_STARTED", function() panel.summary:Hide() end)
-            ns:Listen("SCAN_FINISHED", function() panel.summary:Show() end)
-        end
 
         -- Type tabs, like the Auctions/Bids tabs on Blizzard's Auctions page:
         -- AuctionHouseFrameTopTabTemplate, the first one's top-left at (52, -43)
@@ -343,9 +320,9 @@ function ns.NewListTab(spec)
         local list = CreateFrame("Frame", nil, panel)
         list:SetPoint("TOPLEFT", tabs.Tabs[1], "BOTTOMLEFT", LIST_LEFT - TYPE_TAB_X, 1)
         -- Bottom: the money display's top (25 up: anchored at y = 6, 19 high) + 2;
-        -- with spec.summaryInList, above the summary box that takes that place.
+        -- with spec.summary, above the summary box that takes that place.
         local listBottom = 27
-        if spec.summaryInList then listBottom = listBottom + SUMMARY_BOX_HEIGHT + SUMMARY_BOX_GAP end
+        if spec.summary then listBottom = listBottom + SUMMARY_BOX_HEIGHT + SUMMARY_BOX_GAP end
         list:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -5, listBottom)
         panel.list = list
 
@@ -381,17 +358,19 @@ function ns.NewListTab(spec)
         bg:SetAtlas(BACKGROUND_ATLAS)
         panel.bg = bg
 
-        -- Summary box (spec.summaryInList): under the list, from its left edge
-        -- to the window's bottom strip, with the list's border and background.
+        -- Summary box (spec.summary): under the list, from its left edge to the
+        -- window's bottom strip, with the list's border and background.
         local box, boxBorder, boxBg
-        if spec.summaryInList then
+        if spec.summary then
             box = CreateFrame("Frame", nil, panel)
             box:SetPoint("TOPLEFT", list, "BOTTOMLEFT", 0, -SUMMARY_BOX_GAP)
             box:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -5, 27)
             boxBg = box:CreateTexture(nil, "BACKGROUND")
             boxBg:SetAtlas(BACKGROUND_ATLAS)
             boxBorder = NewBorder(box)
-            panel.summary:SetParent(box)
+            panel.summary = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            panel.summary:SetJustifyH("LEFT")
+            panel.summary:SetWordWrap(false)
             panel.summary:SetPoint("LEFT", box, "LEFT", 10, 0)
             panel.summary:SetPoint("RIGHT", box, "RIGHT", -10, 0)
             panel.summaryBox = box

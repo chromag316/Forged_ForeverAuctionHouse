@@ -135,7 +135,9 @@ eq(printed[#printed]:match("Stopped: New search started$") ~= nil, true, "reason
 button.scripts.OnClick()
 AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemBuy)
 eq(ns.FullScan.IsScanning(), true, "leaving Buy keeps the scan going")
-eq(button.shown, false, "button hidden outside Buy")
+eq(button.shown, false, "button hidden on an opened item (Bid/Buyout there)")
+AuctionHouseFrame:SetDisplayMode({})
+eq(button.shown, true, "button shown on the addon's tabs")
 AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
 button.scripts.OnClick()
 -- 5. timeout

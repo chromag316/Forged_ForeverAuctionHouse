@@ -2,8 +2,9 @@ local _, ns = ...
 
 -- Full scan
 --
--- A "Full Scan" button at the bottom right of Blizzard's auction house window
--- (Buy view only). It sends an empty browse search, which covers the whole
+-- A "Full Scan" button at the bottom right of Blizzard's auction house window,
+-- on every view except those with Blizzard buttons of their own there (an
+-- opened item's Bid/Buyout, the Auctions view's Cancel Auction). It sends an empty browse search, which covers the whole
 -- auction house, and requests every further page until the list is complete.
 -- History.lua records each page's prices from the same browse events, and
 -- Blizzard's own results list shows the pages as they arrive.
@@ -15,8 +16,11 @@ local _, ns = ...
 --   the list is complete, Stop is clicked, any other browse search is sent
 --   (your own search), the server reports a failure, no page arrives for a
 --   while, or the auction house closes. It keeps going when you open an item
---   or change tabs; there the scan status replaces the tab's own text in the
---   bottom bar until the scan ends.
+--   or change tabs.
+--
+-- Status text in the bottom bar: the scan's progress while it runs (on every
+-- view), otherwise the market summary from FullScan.SetIdleText (Sell From
+-- Bags' summary); the end message goes to chat.
 --
 -- ReplicateItems() would be the "get all" call, but it does nothing on
 -- Forever (tested in game), so this pages the browse search instead.
@@ -44,6 +48,7 @@ ns.DEFAULTS.scan_estimate = {}
 local scan       -- { pages, items, started, waiting, token, auto } while scanning
 local ownQuery   -- true while we call SendBrowseQuery ourselves
 local button, status, statusFrame
+local idleText   -- function returning the text shown while not scanning
 
 -- Auto scan state for the current auction house visit.
 local autoVisit = false   -- auto scanning may still (re)start this visit
@@ -106,15 +111,31 @@ local END_TEXT = {
     error = "Stopped: Server error",
 }
 
--- The status text shows on the Buy view, and on every other view while a
--- scan runs (in front of that view's own bottom bar text, which ListTab
--- hides meanwhile).
+-- Views whose bottom bar has Blizzard buttons of its own: an opened item
+-- (Bid, Buyout) and Auctions (Cancel Auction). The scan button stays off
+-- them; the status shows there only while a scan runs.
+local function BarTaken()
+    local frame, modes = AuctionHouseFrame, AuctionHouseFrameDisplayMode
+    if not (frame and modes and frame.GetDisplayMode) then return false end
+    local mode = frame:GetDisplayMode()
+    return mode ~= nil and (mode == modes.ItemBuy or mode == modes.Auctions)
+end
+FullScan.BarTaken = BarTaken
+
+-- Shows the market summary while no scan runs.
+local function ShowIdleText()
+    if status and not scan then status:SetText(idleText and idleText() or "") end
+end
+
+-- `fn()` returns the bottom bar text for when no scan runs.
+function FullScan.SetIdleText(fn)
+    idleText = fn
+    ShowIdleText()
+end
+
 local function UpdateStatusShown()
     if not statusFrame then return end
-    local frame = AuctionHouseFrame
-    local buyView = frame and AuctionHouseFrameDisplayMode
-        and frame:GetDisplayMode() == AuctionHouseFrameDisplayMode.Buy
-    statusFrame:SetShown(buyView or scan ~= nil)
+    statusFrame:SetShown(scan ~= nil or not BarTaken())
 end
 
 -- `outcome`: "done", "user", "search", "timeout", "error" or "closed". Any
@@ -131,13 +152,11 @@ local function Finish(outcome)
     end
     local key = (outcome == "done" and s.auto) and "done_auto" or outcome
     local format = END_TEXT[key]
-    local text = ""
     if format then
         local seconds = math.floor(GetTime() - s.started + .5)
-        text = format:format(Count(s.items), seconds)
-        ns:Print(text)
+        ns:Print(format:format(Count(s.items), seconds))
     end
-    if status then status:SetText(text) end
+    ShowIdleText()
     UpdateButton()
     UpdateStatusShown()
 end
@@ -260,7 +279,7 @@ end)
 ns:On("AUCTION_HOUSE_CLOSED", function()
     if scan then Finish("closed") end
     autoVisit, autoStarted = false, false
-    if status then status:SetText("") end
+    ShowIdleText()
 end)
 
 -- Any browse search we didn't send (your own search, a category, favorites)
@@ -303,6 +322,7 @@ FullScan.TryAutoScan = TryAutoScan
 
 ns:On("AUCTION_HOUSE_SHOW", function()
     autoVisit, autoStarted = ns.db.autoscan and true or false, false
+    ShowIdleText()
     ScheduleAutoScan()
 end)
 
@@ -319,6 +339,7 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
         GameTooltip:SetText("Full Scan")
         GameTooltip:AddLine("Search the whole auction house and record the lowest price of every item.", 1, 1, 1, true)
         GameTooltip:AddLine("Keeps going if you open an item or change tabs. Stops if you search.", nil, nil, nil, true)
+        GameTooltip:AddLine("The end message is printed in chat.", nil, nil, nil, true)
         GameTooltip:AddLine("An auto scan also starts when the auction house opens.", nil, nil, nil, true)
         GameTooltip:Show()
     end)
@@ -342,7 +363,7 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
     status:SetWordWrap(false)
 
     -- "Auto scan" checkbox left of the button (Blizzard's checkbox template),
-    -- parented to the button so it's only shown on the Buy view. The label
+    -- parented to the button so it's shown and hidden with it. The label
     -- sits between the box and the button and is clickable too.
     local check = CreateFrame("CheckButton", nil, button, "UICheckButtonTemplate")
     check:SetSize(22, 22)
@@ -374,8 +395,9 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
 
     local function Refresh()
         local buyView = IsBuyView(frame)
-        button:SetShown(buyView)
+        button:SetShown(not BarTaken())
         UpdateStatusShown()
+        ShowIdleText() -- "Last full scan: ... ago" moves on
         if buyView and autoVisit and not scan then
             ScheduleAutoScan() -- an auto scan that hasn't started yet
         end
