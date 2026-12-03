@@ -47,9 +47,8 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
 - **Auto scan**: a scan also starts by itself shortly after the auction house opens
   on the Buy page and keeps going if you open an item or change tabs. Your own search,
   Stop, a server error or timeout, or one completed auto scan end auto scanning until
-  you open the auction house again. The **Auto scan** checkbox left of the Full Scan
-  button turns it on or off (on by default, saved); turning it off also stops a
-  running auto scan.
+  you open the auction house again. `/fah autoscan on` or `off` turns it on or off
+  (on by default, saved); turning it off also stops a running auto scan.
 - **% of market value**: every price in the auction house lists also shows its
   percentage of the item's market value, colored as in aux: blue under 50%, green
   under 80%, yellow under 110%, orange under 135%, red above. Nothing is shown for

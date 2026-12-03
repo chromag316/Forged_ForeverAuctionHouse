@@ -34,9 +34,8 @@
      bottom bar on every page. With no scan running the bottom bar shows the market
      summary (items tracked, listed, with sales data, last full scan); end messages
      go to chat.
-4. ~~**"Auto scan" checkbox**~~ Done: at the bottom of every page except an opened
-   item and Auctions, left of the Full
-   Scan button (Blizzard checkbox template). It turns item 1 on or off; the setting is
+4. ~~**"Auto scan" checkbox**~~ Done, later replaced by `/fah autoscan on|off` so
+   the scan status has room in the bottom bar. It turns item 1 on or off; the setting is
    saved. Turning it on takes effect the next time the auction house opens; turning it
    off also stops a running auto scan (a Full Scan keeps going).
 5. **The button keeps its "Full Scan" label.**

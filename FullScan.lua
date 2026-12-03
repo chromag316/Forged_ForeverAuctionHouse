@@ -166,9 +166,9 @@ function FullScan.Stop()
     Finish("user")
 end
 
--- The "Auto scan" checkbox. On: from the next time the auction house opens
--- (so it doesn't replace what you're looking at). Off: also stops a running
--- auto scan; a Full Scan started with the button keeps going.
+-- /fah autoscan. On: from the next time the auction house opens (so it
+-- doesn't replace what you're looking at). Off: also stops a running auto
+-- scan; a Full Scan started with the button keeps going.
 function FullScan.SetAutoScan(on)
     ns.db.autoscan = on and true or false
     if not ns.db.autoscan then
@@ -176,6 +176,13 @@ function FullScan.SetAutoScan(on)
         if scan and scan.auto then Finish("user") end
     end
 end
+
+ns:RegisterCommand("autoscan", "[on|off] - scan automatically when the auction house opens", function(args)
+    local arg = args:lower()
+    if arg == "on" or arg == "off" then FullScan.SetAutoScan(arg == "on") end
+    ns:Print("Auto scan: " .. (ns.db.autoscan and "on" or "off")
+        .. (arg == "on" and " (from the next time you open the auction house)" or ""))
+end)
 
 function FullScan.IsScanning()
     return scan ~= nil
@@ -329,7 +336,7 @@ end)
 ns:Listen("AUCTION_UI_LOADED", function(frame)
     button = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     button:SetSize(110, 22)
-    button:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, 4)
+    button:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, 5)
     button:SetText("Full Scan")
     button:SetScript("OnClick", function()
         if scan then FullScan.Stop() else FullScan.Start() end
@@ -340,13 +347,13 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
         GameTooltip:AddLine("Search the whole auction house and record the lowest price of every item.", 1, 1, 1, true)
         GameTooltip:AddLine("Keeps going if you open an item or change tabs. Stops if you search.", nil, nil, nil, true)
         GameTooltip:AddLine("The end message is printed in chat.", nil, nil, nil, true)
-        GameTooltip:AddLine("An auto scan also starts when the auction house opens.", nil, nil, nil, true)
+        GameTooltip:AddLine("An auto scan also starts when the auction house opens (/fah autoscan on|off).", nil, nil, nil, true)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)
 
     -- Status text at the left of the bottom strip, right after Blizzard's money
-    -- display, leaving room left of the button for the auto scan checkbox.
+    -- display, up to the button.
     -- On its own frame above the addon's panels, shown by UpdateStatusShown.
     statusFrame = CreateFrame("Frame", nil, frame)
     statusFrame:SetAllPoints(frame)
@@ -358,40 +365,9 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
     else
         status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 180, 10)
     end
-    status:SetPoint("RIGHT", button, "LEFT", -140, 0)
+    status:SetPoint("RIGHT", button, "LEFT", -10, 0)
     status:SetJustifyH("LEFT")
     status:SetWordWrap(false)
-
-    -- "Auto scan" checkbox left of the button (Blizzard's checkbox template),
-    -- parented to the button so it's shown and hidden with it. The label
-    -- sits between the box and the button and is clickable too.
-    local check = CreateFrame("CheckButton", nil, button, "UICheckButtonTemplate")
-    check:SetSize(22, 22)
-    local label = check.Text or check.text or check:CreateFontString(nil, "OVERLAY")
-    label:SetFontObject("GameFontNormalSmall")
-    label:ClearAllPoints()
-    label:SetPoint("LEFT", check, "RIGHT", 1, 0)
-    label:SetText("Auto scan")
-    local labelWidth = math.ceil(label:GetStringWidth())
-    check:SetPoint("RIGHT", button, "LEFT", -(labelWidth + 10), 0)
-    check:SetHitRectInsets(0, -labelWidth, 0, 0)
-    check:SetChecked(ns.db.autoscan)
-    check:SetScript("OnClick", function(self)
-        local on = self:GetChecked() and true or false
-        if SOUNDKIT then
-            PlaySound(on and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
-        end
-        FullScan.SetAutoScan(on)
-    end)
-    check:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Auto scan")
-        GameTooltip:AddLine("Scan the whole auction house automatically when it opens.", 1, 1, 1, true)
-        GameTooltip:AddLine("Turning it on takes effect the next time you open the auction house. Turning it off stops a running auto scan.", nil, nil, nil, true)
-        GameTooltip:Show()
-    end)
-    check:SetScript("OnLeave", GameTooltip_Hide)
-    FullScan.checkbox = check
 
     local function Refresh()
         local buyView = IsBuyView(frame)
