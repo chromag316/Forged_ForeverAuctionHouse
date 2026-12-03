@@ -43,7 +43,10 @@ local function newFrame()
   function f:SetJustifyH(j) self.justify = j end
   function f:SetWordWrap() end
   function f:SetPoint(p, rel, rp, x, y) self.points = self.points or {}; self.points[#self.points + 1] = { p, rel, rp, x, y } end
-  function f:SetShown(v) self.shown = v end
+  function f:SetShown(v) self.shown = v and true or false end
+  function f:SetAllPoints(rel) self.allPoints = rel end
+  function f:SetFrameLevel(n) self.level = n end
+  function f:GetFrameLevel() return self.level or 1 end
   function f:SetChecked(v) self.checked = v and true or false end
   function f:GetChecked() return self.checked end
   function f:SetHitRectInsets(...) self.hitRect = { ... } end
@@ -82,7 +85,7 @@ local function serveMore() served = served + 1; local p = page(served); for _, r
 AuctionHouseFrameDisplayMode = { Buy = {}, ItemBuy = {} }
 local mode = AuctionHouseFrameDisplayMode.Buy
 AuctionHouseFrame = { IsShown = function() return true end, GetDisplayMode = function() return mode end,
-  SetDisplayMode = function(self, m) mode = m end }
+  SetDisplayMode = function(self, m) mode = m end, GetFrameLevel = function() return 1 end }
 
 local ns = {}
 for _, f in ipairs({"Core.lua", "History.lua", "FullScan.lua"}) do assert(loadfile(DIR .. "/" .. f))("Forged_ForeverAuctionHouse", ns) end
@@ -99,6 +102,10 @@ fire("PLAYER_LOGIN")
 AuctionHouseFrame.MoneyFrameBorder = { name = "money" }
 fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
 local button = lastOfType("Button")
+local statusFrame
+for _, f in ipairs(created) do if f.ftype == "Frame" and f.parent == AuctionHouseFrame then statusFrame = f end end
+eq(statusFrame ~= nil, true, "status frame created")
+eq(statusFrame.level, 21, "status frame above the addon's panels")
 eq(ns.db.autoscan, true, "auto scan on by default")
 
 -- 1. opens: Blizzard's favorites request first doesn't count; auto scan starts after the delay
@@ -117,20 +124,32 @@ AuctionHouseFrame:SetDisplayMode(ItemBuy); AuctionHouseFrame:SetDisplayMode(Buy)
 eq(ns.FullScan.IsScanning(), false, "no second auto scan after completing")
 fire("AUCTION_HOUSE_CLOSED")
 
--- 2. pause on item view, resume (start over) on Buy view
+-- 2. keeps going in another view; the status shows there until it ends
 sent = {}
 open(); ready_tick()
 serveFirst()
 AuctionHouseFrame:SetDisplayMode(ItemBuy)
-eq(ns.FullScan.IsScanning(), false, "paused in item view")
-tick(1)
-eq(ns.FullScan.IsScanning(), false, "stays paused while away")
+eq(ns.FullScan.IsScanning(), true, "keeps going in item view")
+eq(statusFrame.shown, true, "status shown off the Buy view while scanning")
+serveMore(); serveMore()
+eq(ns.FullScan.IsScanning(), false, "finishes off the Buy view")
+eq(sends(), 1, "no new query")
+eq(statusFrame.shown, false, "status hidden off the Buy view once done")
 AuctionHouseFrame:SetDisplayMode(Buy)
+eq(statusFrame.shown, true, "status shown on the Buy view")
 ready_tick()
-eq(ns.FullScan.IsScanning(), true, "resumed on Buy view")
-eq(sends(), 2, "started over with a new query")
+eq(ns.FullScan.IsScanning(), false, "no restart on returning")
+fire("AUCTION_HOUSE_CLOSED")
+-- closing stops it
+open(); ready_tick()
 fire("AUCTION_HOUSE_CLOSED")
 eq(ns.FullScan.IsScanning(), false, "closing stops")
+-- left before the auto scan started: it starts when you're back
+open(); AuctionHouseFrame:SetDisplayMode(ItemBuy); ready_tick()
+eq(ns.FullScan.IsScanning(), false, "doesn't start off the Buy view")
+AuctionHouseFrame:SetDisplayMode(Buy); ready_tick()
+eq(ns.FullScan.IsScanning(), true, "starts when back on the Buy view")
+fire("AUCTION_HOUSE_CLOSED")
 
 -- 3. your own search ends auto scanning for the visit
 sent = {}
@@ -141,12 +160,13 @@ AuctionHouseFrame:SetDisplayMode(ItemBuy); AuctionHouseFrame:SetDisplayMode(Buy)
 eq(ns.FullScan.IsScanning(), false, "no resume after your own search")
 fire("AUCTION_HOUSE_CLOSED")
 
--- 4. own search while paused (e.g. after Sell) also ends it
+-- 4. a browse search while in another view also ends it
 open(); ready_tick()
 AuctionHouseFrame:SetDisplayMode(ItemBuy)
 C_AuctionHouse.SendBrowseQuery({ searchString = "ore" })
+eq(ns.FullScan.IsScanning(), false, "search while away ends the scan")
 AuctionHouseFrame:SetDisplayMode(Buy); ready_tick()
-eq(ns.FullScan.IsScanning(), false, "search while paused ends auto scanning")
+eq(ns.FullScan.IsScanning(), false, "and auto scanning")
 fire("AUCTION_HOUSE_CLOSED")
 
 -- 5. Stop button ends auto scanning for the visit
@@ -155,12 +175,11 @@ button.scripts.OnClick()
 eq(ns.FullScan.IsScanning(), false, "stopped by user")
 AuctionHouseFrame:SetDisplayMode(ItemBuy); AuctionHouseFrame:SetDisplayMode(Buy); ready_tick()
 eq(ns.FullScan.IsScanning(), false, "no resume after Stop")
--- manual scan still works, says Full scan, and doesn't resume after leaving
+-- manual scan still works and keeps going after leaving
 button.scripts.OnClick(); ready_tick()
 eq(ns.FullScan.IsScanning(), true, "manual scan starts")
 AuctionHouseFrame:SetDisplayMode(ItemBuy); AuctionHouseFrame:SetDisplayMode(Buy); ready_tick()
-eq(ns.FullScan.IsScanning(), false, "manual scan doesn't resume")
-eq(printed[#printed]:match("Stopped: Left the Buy view$") ~= nil, true, "manual scan left the Buy view: " .. tostring(printed[#printed]))
+eq(ns.FullScan.IsScanning(), true, "manual scan keeps going")
 fire("AUCTION_HOUSE_CLOSED")
 
 -- 6. timeout ends auto scanning for the visit
@@ -178,7 +197,7 @@ eq(ns.FullScan.IsScanning(), false, "auto scan off")
 fire("AUCTION_HOUSE_CLOSED")
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILURES\n"))
 -- status text placement: left of the strip, next to the money display
-local st = button.createdFont
+local st = statusFrame.createdFont
 eq(st ~= nil, true, "status font string created")
 eq(st.points[1][1], "LEFT", "status starts at its left")
 eq(st.points[1][2], AuctionHouseFrame.MoneyFrameBorder, "right after the money display")
@@ -224,13 +243,14 @@ eq(FS.Estimate(), 300, "a stopped scan doesn't change the estimate")
 -- server error
 button.scripts.OnClick(); ready_tick(); fire("AUCTION_HOUSE_BROWSE_FAILURE")
 eq(st.text, "Stopped: Server error", "server error message")
--- auto pause: no message
+-- leaving the Buy view: no message, status keeps the progress
 fire("AUCTION_HOUSE_CLOSED")
-open(); ready_tick()
+open(); ready_tick(); serveFirst()
 local before = #printed
 AuctionHouseFrame:SetDisplayMode(ItemBuy)
-eq(#printed, before, "auto pause prints nothing")
-eq(st.text, "", "auto pause leaves no stop message")
+eq(#printed, before, "leaving prints nothing")
+eq(st.text, "Scanning... (100 of ~300 items)", "status keeps the progress")
+AuctionHouseFrame:SetDisplayMode(Buy)
 io.write(fails == 0 and "ALL PASS (with status)\n" or (fails .. " FAILURES\n"))
 
 -- 1.4 checkbox

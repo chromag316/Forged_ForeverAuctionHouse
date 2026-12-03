@@ -5,9 +5,9 @@
 1. ~~**Auto scan when the auction house opens.**~~ Done (`FullScan.lua`, on by default;
    the checkbox comes with item 4). Start a scan when Blizzard's window
    opens, but only while you're idle on the Buy view: no search of your own showing,
-   not in an item, Sell or Auctions view. Pause there and resume when you come back
-   to the Buy view (a scan replaces Blizzard's results list and shares the server's
-   rate limit with Blizzard's own requests).
+   not in an item, Sell or Auctions view. Once started it keeps going when you open
+   an item or change tabs (being tested in game: the other views' own searches must
+   not replace the scan's list).
 2. ~~**Move the scan status text** to the left of where it is now.~~ Done: it now starts
    right after Blizzard's money display, left-aligned, with room left of the Full Scan
    button for the checkbox.
@@ -30,8 +30,8 @@
      5. `Stopped: Server timeout`: no page arrived for 20 seconds.
      6. `Stopped: Server error`: the server reported a browse failure.
    - A completed scan's count becomes the next estimate.
-   - A Full Scan stopped because you opened an item or changed tabs:
-     `Stopped: Left the Buy view`. An auto scan pauses there without a message.
+   - Opening an item or changing tabs doesn't stop a scan. Off the Buy view the scan
+     status replaces the page's own bottom bar text until the scan ends.
 4. ~~**"Auto scan" checkbox**~~ Done: at the bottom of the Buy view, left of the Full
    Scan button (Blizzard checkbox template). It turns item 1 on or off; the setting is
    saved. Turning it on takes effect the next time the auction house opens; turning it

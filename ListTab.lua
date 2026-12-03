@@ -246,7 +246,8 @@ function ns.NewListTab(spec)
 
         -- Summary in the window's bottom bar, right after Blizzard's money
         -- display (where the scan status shows on the Buy view). Parented to
-        -- the panel, so it's only shown on this tab.
+        -- the panel, so it's only shown on this tab; hidden while a scan runs,
+        -- since the scan status shows in its place then.
         panel.summary = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         local money = frame.MoneyFrameBorder or frame.MoneyFrameInset
         if money then
@@ -257,6 +258,9 @@ function ns.NewListTab(spec)
         panel.summary:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
         panel.summary:SetJustifyH("LEFT")
         panel.summary:SetWordWrap(false)
+        panel.summary:SetShown(not (ns.FullScan and ns.FullScan.IsScanning()))
+        ns:Listen("SCAN_STARTED", function() panel.summary:Hide() end)
+        ns:Listen("SCAN_FINISHED", function() panel.summary:Show() end)
 
         -- Type tabs, like the Auctions/Bids tabs on Blizzard's Auctions page:
         -- AuctionHouseFrameTopTabTemplate, the first one's top-left at (52, -43)

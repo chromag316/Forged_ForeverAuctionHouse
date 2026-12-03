@@ -12,21 +12,21 @@ local _, ns = ...
 -- frame methods, so Blizzard's buy/post buttons stay untainted.
 --
 -- It stops when:
---   the list is complete, Stop is clicked, the window leaves the Buy view
---   (e.g. you open an item), any other browse search is sent (your own
---   search), the server reports a failure, no page arrives for a while,
---   or the auction house closes.
+--   the list is complete, Stop is clicked, any other browse search is sent
+--   (your own search), the server reports a failure, no page arrives for a
+--   while, or the auction house closes. It keeps going when you open an item
+--   or change tabs; there the scan status replaces the tab's own text in the
+--   bottom bar until the scan ends.
 --
 -- ReplicateItems() would be the "get all" call, but it does nothing on
 -- Forever (tested in game), so this pages the browse search instead.
 --
 -- Auto scan (on by default, ns.db.autoscan):
 --   A scan starts by itself shortly after the auction house opens on the Buy
---   view (after Blizzard's own favorites request). Opening an item or going
---   to Sell/Auctions pauses it; back on the Buy view it starts over (the
---   server can't continue a replaced list; prices already recorded are kept).
---   Your own search, Stop, a server error or timeout, or one completed auto
---   scan end auto scanning until the auction house is opened again.
+--   view (after Blizzard's own favorites request). If you leave the Buy view
+--   before it starts, it starts when you're back. Your own search, Stop, a
+--   server error or timeout, or one completed auto scan end auto scanning
+--   until the auction house is opened again.
 
 local FullScan = {}
 ns.FullScan = FullScan
@@ -34,7 +34,7 @@ ns.FullScan = FullScan
 local THROTTLE_POLL = 0.25 -- seconds between "is the server ready?" checks
 local PAGE_TIMEOUT = 20    -- seconds to wait for a page before giving up
 
-local AUTO_START_DELAY = 0.5 -- seconds after opening / returning to the Buy view
+local AUTO_START_DELAY = 0.5 -- seconds after opening the auction house
 
 ns.DEFAULTS.autoscan = true
 -- Item count of the last completed scan per realm/faction, used as the
@@ -43,7 +43,7 @@ ns.DEFAULTS.scan_estimate = {}
 
 local scan       -- { pages, items, started, waiting, token, auto } while scanning
 local ownQuery   -- true while we call SendBrowseQuery ourselves
-local button, status
+local button, status, statusFrame
 
 -- Auto scan state for the current auction house visit.
 local autoVisit = false   -- auto scanning may still (re)start this visit
@@ -104,32 +104,42 @@ local END_TEXT = {
     search = "Stopped: New search started",
     timeout = "Stopped: Server timeout",
     error = "Stopped: Server error",
-    left = "Stopped: Left the Buy view",
 }
 
--- `outcome`: "done", "user", "left" (left the Buy view), "search", "timeout",
--- "error" or "closed". An auto scan that left the Buy view is paused (it
--- starts over on return, no message); any other end stops auto scanning for
--- this visit. A completed scan's item count becomes the next estimate.
+-- The status text shows on the Buy view, and on every other view while a
+-- scan runs (in front of that view's own bottom bar text, which ListTab
+-- hides meanwhile).
+local function UpdateStatusShown()
+    if not statusFrame then return end
+    local frame = AuctionHouseFrame
+    local buyView = frame and AuctionHouseFrameDisplayMode
+        and frame:GetDisplayMode() == AuctionHouseFrameDisplayMode.Buy
+    statusFrame:SetShown(buyView or scan ~= nil)
+end
+
+-- `outcome`: "done", "user", "search", "timeout", "error" or "closed". Any
+-- end stops auto scanning for this visit. A completed scan's item count
+-- becomes the next estimate.
 local function Finish(outcome)
     if not scan then return end
     local s = scan
     scan = nil
     ns:Fire("SCAN_FINISHED", outcome, s.auto) -- Market.lua stores what was seen
-    if s.auto and outcome ~= "left" then autoVisit = false end
+    if s.auto then autoVisit = false end
     if outcome == "done" then
         ns.db.scan_estimate[EstimateKey()] = s.items
     end
     local key = (outcome == "done" and s.auto) and "done_auto" or outcome
     local format = END_TEXT[key]
     local text = ""
-    if format and not (s.auto and outcome == "left") then
+    if format then
         local seconds = math.floor(GetTime() - s.started + .5)
         text = format:format(Count(s.items), seconds)
         ns:Print(text)
     end
     if status then status:SetText(text) end
     UpdateButton()
+    UpdateStatusShown()
 end
 FullScan.END_TEXT = END_TEXT
 
@@ -193,6 +203,7 @@ function FullScan.Start(auto)
     if auto then autoStarted = true end
     if status then status:SetText(WAITING_TEXT) end
     UpdateButton()
+    UpdateStatusShown()
     local query = {
         searchString = "",
         sorts = {
@@ -307,7 +318,7 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Full Scan")
         GameTooltip:AddLine("Search the whole auction house and record the lowest price of every item.", 1, 1, 1, true)
-        GameTooltip:AddLine("Stops if you open an item, search, or change tabs.", nil, nil, nil, true)
+        GameTooltip:AddLine("Keeps going if you open an item or change tabs. Stops if you search.", nil, nil, nil, true)
         GameTooltip:AddLine("An auto scan also starts when the auction house opens.", nil, nil, nil, true)
         GameTooltip:Show()
     end)
@@ -315,8 +326,11 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
 
     -- Status text at the left of the bottom strip, right after Blizzard's money
     -- display, leaving room left of the button for the auto scan checkbox.
-    -- Parented to the button so it's only shown on the Buy view.
-    status = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    -- On its own frame above the addon's panels, shown by UpdateStatusShown.
+    statusFrame = CreateFrame("Frame", nil, frame)
+    statusFrame:SetAllPoints(frame)
+    statusFrame:SetFrameLevel(frame:GetFrameLevel() + 20)
+    status = statusFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     local money = frame.MoneyFrameBorder or frame.MoneyFrameInset
     if money then
         status:SetPoint("LEFT", money, "RIGHT", 12, 0)
@@ -361,10 +375,9 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
     local function Refresh()
         local buyView = IsBuyView(frame)
         button:SetShown(buyView)
-        if scan and not buyView then
-            Finish("left")
-        elseif buyView and autoVisit and not scan then
-            ScheduleAutoScan() -- resume a paused auto scan
+        UpdateStatusShown()
+        if buyView and autoVisit and not scan then
+            ScheduleAutoScan() -- an auto scan that hasn't started yet
         end
     end
     hooksecurefunc(frame, "SetDisplayMode", Refresh)

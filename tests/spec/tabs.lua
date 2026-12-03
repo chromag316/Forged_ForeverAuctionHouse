@@ -624,4 +624,9 @@ eq(g.plot.shown, true, "back to the history"); eq(g.timing.shown, false, "timing
 eq(g.labels[1].shown, true, "labels back with the graph")
 M.Show(nil)
 eq(g.timing.shown, false, "no item: no timing")
+-- the scan status replaces the bottom bar summary while a scan runs
+ns:Fire("SCAN_STARTED", true)
+eq(panel.summary.shown, false, "summary hidden while a scan runs")
+ns:Fire("SCAN_FINISHED", "done", true)
+eq(panel.summary.shown, true, "summary back after the scan")
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILURES\n"))

@@ -43,7 +43,10 @@ local function newFrame()
   function f:SetJustifyH(j) self.justify = j end
   function f:SetWordWrap() end
   function f:SetPoint(p, rel, rp, x, y) self.points = self.points or {}; self.points[#self.points + 1] = { p, rel, rp, x, y } end
-  function f:SetShown(v) self.shown = v end
+  function f:SetShown(v) self.shown = v and true or false end
+  function f:SetAllPoints(rel) self.allPoints = rel end
+  function f:SetFrameLevel(n) self.level = n end
+  function f:GetFrameLevel() return self.level or 1 end
   function f:SetChecked(v) self.checked = v and true or false end
   function f:GetChecked() return self.checked end
   function f:SetHitRectInsets(...) self.hitRect = { ... } end
@@ -82,7 +85,7 @@ local function serveMore() served = served + 1; local p = page(served); for _, r
 AuctionHouseFrameDisplayMode = { Buy = {}, ItemBuy = {} }
 local mode = AuctionHouseFrameDisplayMode.Buy
 AuctionHouseFrame = { IsShown = function() return true end, GetDisplayMode = function() return mode end,
-  SetDisplayMode = function(self, m) mode = m end }
+  SetDisplayMode = function(self, m) mode = m end, GetFrameLevel = function() return 1 end }
 
 local ns = {}
 for _, f in ipairs({"Core.lua", "History.lua", "FullScan.lua"}) do assert(loadfile(DIR .. "/" .. f))("Forged_ForeverAuctionHouse", ns) end
@@ -128,12 +131,13 @@ button.scripts.OnClick()
 C_AuctionHouse.SendBrowseQuery({ searchString = "linen" })
 eq(ns.FullScan.IsScanning(), false, "own search stops scan")
 eq(printed[#printed]:match("Stopped: New search started$") ~= nil, true, "reason printed: " .. tostring(printed[#printed]))
--- 4. leaving Buy view stops it and hides button
+-- 4. leaving the Buy view hides the button but the scan keeps going
 button.scripts.OnClick()
 AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.ItemBuy)
-eq(ns.FullScan.IsScanning(), false, "leaving Buy stops scan")
+eq(ns.FullScan.IsScanning(), true, "leaving Buy keeps the scan going")
 eq(button.shown, false, "button hidden outside Buy")
 AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
+button.scripts.OnClick()
 -- 5. timeout
 button.scripts.OnClick()
 tick(21)

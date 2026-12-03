@@ -34,15 +34,16 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
     `Scanning... (1,180 items)`.
   - End messages: `Scan complete: 4,210 items (95s)` (auto scan),
     `Full scan complete: 4,210 items (95s)`, `Stopped by user: 1,180 items (30s)`,
-    `Stopped: New search started`, `Stopped: Left the Buy view`,
+    `Stopped: New search started`,
     `Stopped: Server timeout`, `Stopped: Server error`.
-  - It stops when the list is complete, when you click **Stop Scan**, open an item,
-    start your own search or change tabs, or when the auction house closes.
+  - It stops when the list is complete, when you click **Stop Scan** or start your
+    own search, or when the auction house closes. It keeps going when you open an
+    item or change tabs; there the scan status takes the place of the page's own
+    text in the bottom bar until the scan ends.
   - A scan only gives the lowest price per item, not every auction. Forever's
     `ReplicateItems` ("get all") does nothing, so a paged search is the only way.
 - **Auto scan**: a scan also starts by itself shortly after the auction house opens
-  on the Buy page. Opening an item or going to Sell or Auctions pauses it, and it
-  starts over when you're back (prices already recorded are kept). Your own search,
+  on the Buy page and keeps going if you open an item or change tabs. Your own search,
   Stop, a server error or timeout, or one completed auto scan end auto scanning until
   you open the auction house again. The **Auto scan** checkbox left of the Full Scan
   button turns it on or off (on by default, saved); turning it off also stops a
