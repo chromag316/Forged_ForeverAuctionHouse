@@ -286,7 +286,7 @@ end)
 ns:On("AUCTION_HOUSE_CLOSED", function()
     if scan then Finish("closed") end
     autoVisit, autoStarted = false, false
-    ShowIdleText()
+    if status then status:SetText("") end -- refilled when it opens again
 end)
 
 -- Any browse search we didn't send (your own search, a category, favorites)

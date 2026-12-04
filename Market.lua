@@ -37,6 +37,7 @@ local SUMMARY_DAYS = 30
 ns.DEFAULTS.market = {}
 
 local data -- this realm/faction's market table
+local summaryCache -- Market.SummaryCounts' last result; nil when data changed
 
 ns:Listen("LOGIN", function()
     local key = ns.RealmFactionKey()
@@ -44,6 +45,7 @@ ns:Listen("LOGIN", function()
     data = ns.db.market[key]
     data.scans = data.scans or {}
     data.items = data.items or {}
+    summaryCache = nil
     Market.Prune()
 end)
 
@@ -102,6 +104,7 @@ end
 -- so listed items it didn't see are now gone (quantity 0).
 function Market.Store(t, seen, complete)
     if not data then return end
+    summaryCache = nil
     for key, v in pairs(seen) do
         local item = data.items[key]
         if not item then
@@ -150,6 +153,7 @@ function Market.Check(key, price, quantity, level)
     if level and level > 0 and item.lvl and item.lvl > 0 and level ~= item.lvl then return end
     if not price then quantity = 0 end
     item.chk = { time(), price, quantity or 0 }
+    summaryCache = nil
 end
 
 local function CheckCommodity(itemID)
@@ -219,6 +223,7 @@ end
 
 function Market.Prune(now)
     if not data then return end
+    summaryCache = nil
     now = now or time()
     local detailCutoff = now - DETAIL_DAYS * DAY
     local summaryCutoff = DayOf(now) - SUMMARY_DAYS
@@ -277,6 +282,35 @@ end
 -- Time of the last completed scan, or nil.
 function Market.LastScan()
     return data and data.scans[#data.scans]
+end
+
+-- The bottom bar's counts: items tracked, listed now, and with sales data
+-- (an estimate of sales per day). The same rules as Stats() uses for
+-- `listed` and `salesPerDay`, without its per-item work: this runs on
+-- every tab change, over tens of thousands of items. Kept until the data
+-- changes or a minute has passed (an item's span of data grows with time).
+local SUMMARY_MAX_AGE = 60
+function Market.SummaryCounts(now)
+    now = now or time()
+    local c = summaryCache
+    if c and now >= c.at and now - c.at < SUMMARY_MAX_AGE then
+        return c.tracked, c.listed, c.withSales
+    end
+    local tracked, listed, withSales = 0, 0, 0
+    for _, item in pairs(data and data.items or {}) do
+        tracked = tracked + 1
+        local snaps = item.s
+        local last = snaps[#snaps]
+        if last then
+            local isListed = last[3] > 0
+            local chk = item.chk
+            if chk then isListed = chk[3] > 0 and chk[2] ~= nil end
+            if isListed then listed = listed + 1 end
+            if (now - snaps[1][1]) / DAY + #item.d >= 0.25 then withSales = withSales + 1 end
+        end
+    end
+    summaryCache = { at = now, tracked = tracked, listed = listed, withSales = withSales }
+    return tracked, listed, withSales
 end
 
 -- {

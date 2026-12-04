@@ -62,13 +62,7 @@ StrategyTab.Ago = Ago
 -- The market summary: the bottom bar's text on every tab while no scan runs
 -- (FullScan.lua shows it).
 local function Summary()
-    local tracked, listed, withSales = 0, 0, 0
-    for _, key in ipairs(ns.Market.Keys()) do
-        tracked = tracked + 1
-        local s = ns.Market.Stats(key)
-        if s.listed then listed = listed + 1 end
-        if s.salesPerDay then withSales = withSales + 1 end
-    end
+    local tracked, listed, withSales = ns.Market.SummaryCounts()
     local Count = ns.FullScan and ns.FullScan.Count or tostring
     return ("%s items tracked, %s listed, %s with sales data. Last full scan: %s."):format(
         Count(tracked), Count(listed), Count(withSales), Ago(ns.Market.LastScan()))

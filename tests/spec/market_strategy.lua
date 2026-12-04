@@ -363,4 +363,32 @@ eq(M.Confidence({ value = 10, scans = 8, days = 2.9 }), "medium", "8 scans but u
 eq(M.Confidence({ value = 10, scans = 8, days = 3 }), "high", "8 scans over 3 days: high")
 eq(M.Confidence({}), "low", "nothing known: low")
 CC.lowScans, CC.lowDays = 0, 0
+
+-- summary counts: the same as counting with Stats(), cached until data changes
+local function viaStats()
+  local t, l, w = 0, 0, 0
+  for _, key in ipairs(M.Keys()) do
+    t = t + 1
+    local st = M.Stats(key)
+    if st.listed then l = l + 1 end
+    if st.salesPerDay then w = w + 1 end
+  end
+  return t, l, w
+end
+local st1, sl1, sw1 = viaStats()
+local ct, cl, cw = M.SummaryCounts()
+eq(ct, st1, "tracked as with Stats"); eq(cl, sl1, "listed as with Stats"); eq(cw, sw1, "with sales as with Stats")
+local mdata = M.Data()
+M.Store(now, { ["888888:0"] = { p = 10, q = 5 } }, false) -- a listed item
+local ct1, cl1 = M.SummaryCounts()
+eq(ct1, ct + 1, "stored item counted right away"); eq(cl1, cl + 1, "and listed")
+M.Check("888888:0", nil, 0) -- checked: sold out now
+local ct2, cl2 = M.SummaryCounts()
+eq(cl2, cl, "a checked sell-out updates the count right away")
+local _, sl2 = viaStats()
+eq(cl2, sl2, "still as with Stats")
+mdata.items["999999:0"] = { s = { { now, 5, 1 } }, d = {} }
+eq((M.SummaryCounts()), ct2, "unchanged data: cached")
+eq((M.SummaryCounts(now + 61)), ct2 + 1, "recounted after a minute")
+mdata.items["999999:0"], mdata.items["888888:0"] = nil, nil
 io.write(fails == 0 and "ALL PASS\n" or (fails .. " FAILURES\n"))
