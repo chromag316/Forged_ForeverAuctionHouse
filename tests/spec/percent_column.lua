@@ -115,7 +115,7 @@ il.shown = true
 il:UpdateTableBuilderLayout()
 eq(names(il.tableBuilder), "price,ours,name,qty,fav", "column added after Price")
 local ours = il.tableBuilder.columns[2]
-eq(ours.text, "", "no header text")
+eq(ours.text, "%", "header text %")
 eq(ours.template, "ForgedForeverAHPercentCellTemplate", "cell template")
 eq(ours.header.enabled, true, "header clickable")
 eq(type(ours.header.scripts.OnClick), "function", "header OnClick set")

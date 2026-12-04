@@ -124,7 +124,7 @@ end
 local function AddColumn(itemList)
     local tableBuilder = itemList.tableBuilder
     if not tableBuilder or not tableBuilder.AddUnsortableFixedWidthColumn then return end
-    local column = tableBuilder:AddUnsortableFixedWidthColumn(browseFrame, 0, COLUMN_WIDTH, 0, 10, "",
+    local column = tableBuilder:AddUnsortableFixedWidthColumn(browseFrame, 0, COLUMN_WIDTH, 0, 10, "%",
         "ForgedForeverAHPercentCellTemplate")
     -- Move it right after Price (the first column) when the column list is reachable.
     local columns = Columns(tableBuilder)

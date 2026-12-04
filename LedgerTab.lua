@@ -89,13 +89,13 @@ local COLUMNS = {
     -- right edge.
     sales = {
         { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
-        { "Price", 120, "RIGHT", function(r) return Money(r.net) end, "net" },
+        { "Total Price", 120, "RIGHT", function(r) return Money(r.net) end, "net" },
         { "Unit Price", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
         { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },
     purchases = {
         { "Quantity", 70, "RIGHT", function(r) return r.count end, "count" },
-        { "Price", 120, "RIGHT", function(r) return Money(r.total) end, "total" },
+        { "Total Price", 120, "RIGHT", function(r) return Money(r.total) end, "total" },
         { "Unit Price", 110, "RIGHT", function(r) return Money(r.each) end, "each" },
         { "", 70, "RIGHT", function(r) return Ago(r.t) end, "t" },
     },

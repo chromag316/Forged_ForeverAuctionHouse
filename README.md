@@ -57,7 +57,7 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
   - Commodity auctions: right after the unit price, right-aligned so the numbers line
     up. Item auctions: right after the buyout per item.
 - **Experimental: sortable % column.** `/fah percent column` (then `/reload`) moves
-  the % into its own column (untitled header) right after Price in the browse results,
+  the % into its own column (header "%") right after Price in the browse results,
   as in the screenshot. Click its header to sort by % (low to high, high to low, back
   to the server's order). Pages that arrive later are sorted in; a new search or a
   click on one of Blizzard's headers ends the % sort. Off by default: it writes into
@@ -86,7 +86,7 @@ Price suggestions for what's in your bags.
   - Quantity: all unbound stacks of the item in your bags.
   - Price: the suggested price per item, 1 copper under the lowest listing (or the
     market value when nothing is listed).
-  - % (untitled): that price as a % of the market value, colored as on the Buy page.
+  - %: that price as a % of the market value, colored as on the Buy page.
   - Estimated Value: what they all bring at that price after the 5% cut. The deposit
     isn't counted: it's refunded when an auction sells.
   - Notes (untitled), explained beside the portrait: **high** (the lowest listing is
@@ -186,8 +186,8 @@ link in chat) while the search box has focus to put its name in the box.
 
 Your own results, for all your characters on the realm and faction, kept 90 days.
 
-- **Sales**: Quantity, Price (sold for, after the 5% cut), Unit Price.
-- **Purchases**: Quantity, Price (bought for, in total), Unit Price.
+- **Sales**: Quantity, Total Price (sold for, after the 5% cut), Unit Price.
+- **Purchases**: Quantity, Total Price (bought for, in total), Unit Price.
 - **Expired**: expired and cancelled auctions (the row tooltip says which), with an
   estimate of the Deposit Loss (the deposit for the Sell page's selected duration).
 - Each list ends with how long ago, right-aligned. Click a header to sort; click a
