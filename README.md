@@ -116,44 +116,34 @@ several matches, click one in the list). Only items a scan has seen can be found
 As on the Buy page, shift-click an item (in your bags, on the character sheet or a
 link in chat) while the search box has focus to put its name in the box.
 
-- **Left panel**, in four groups:
-  - **Price**: lowest now and how many are listed, market value, today's lowest,
-    volatility, the 24-hour trend.
+- **Left panel**, in three groups:
+  - **Price**: lowest now and how many are listed, market value, the 24-hour trend.
   - **Demand**:
     - Sales: estimated sold per day. "Sold" means listings that disappeared between
       scans, which includes auctions that expired or were cancelled, so it's an upper
-      bound.
-    - Sell-through: that as a share of what's listed now ("54% per day").
+      bound. Its color is the data confidence: green high (8+ scans in the last 3 days
+      and 3+ days of data), yellow medium, gray low (no market value yet, under 3
+      scans or under a day of data). Hover it for the scans and days behind it. With
+      low confidence the other figures that rest on the history are grayed too.
     - Days of supply: how long what's listed would last at that pace ("1.9 days"),
       marked green "(fast)" under 2 days and red "(slow)" over 14.
-    - Data: completed scans since the item was first seen and days of data, with the
-      data confidence ("6 scans, 2.0 days (medium)"): low (red) without a market
-      value, under 3 scans or under a day of data; high (green) with 8+ scans in the
-      last 3 days and 3+ days of data; medium (yellow) in between. With low
-      confidence the figures that rest on the history are grayed.
-  - **Order book**: when an item is shown, the page asks the server for its listings
+  - **Competition**: when an item is shown, the page asks the server for its listings
     (the same search Blizzard's Buy page sends; it waits for the rate limit, and not
-    while a scan runs):
-    - Below value: how many are listed below market value and what buying them all
-      costs.
+    while a scan runs). Opening the item in Blizzard's Buy page updates it too.
     - Wall: the first price with at least 10% (and 20+) of the listed quantity, where
       a new listing would end up.
-    - How old the order book is (bottom left). Opening the item in Blizzard's Buy page
-      updates it too. Kept for the session only.
-  - **Competition** (from the same search):
-    - Sellers, you included: for stackable items "4 to 23 at 17 prices" (the server
-      sends one row per price with a seller count but names only some, so it's a
-      range; one number when it's exact), for other items "4 (17 auctions)".
     - Your listings: how many you have at your lowest price, and whether that's the
       cheapest (green; a tie counts) or undercut (red) by how many of others' units.
+    - Wall and Your listings are grayed when the listings are over 5 minutes old or
+      only partly loaded.
     - Supply: the quantity listed now vs. the time-weighted average over the last 7
       days, with the difference in %.
 - **Right panel**, two tabs:
+  - **Timing** (shown first; below).
   - **Price History**: a 30-day graph of the daily lowest price (gold), daily highest
     (gray), the market value (blue) and estimated sales per day (gray bars). Older
     days come from the daily summaries, the last 3 from the scan detail; between
     changes the last price carries over.
-  - **Timing** (below).
   - The refresh button above the panel asks the server for the item's listings again.
 - **Profit after costs** (under both tabs):
   - Flip margin: buying at the lowest price and reselling at market value, after the
@@ -162,16 +152,12 @@ link in chat) while the search box has focus to put its name in the box.
     Sell page has selected (other items than stackables only while you have one in
     your bags). With sales data, the expected loss: the deposit is refunded on a sale,
     so what's lost is the deposit times the chance the auction doesn't sell.
-  - Break-even buy: the most you can pay to resell at market value, after the cut and
-    the expected deposit loss.
-  - Vendor: what a vendor pays for it (a floor) and sells it for (a ceiling; learned
-    at merchants).
+  - Vendor: only when a vendor beats the auction house: it pays more than the lowest
+    listing, or sells it for less (vendor prices are learned at merchants).
 
 ![Market page: Timing](screenshots/screenshot-5.jpg)
 
 - **Timing**:
-  - 7-day and 30-day average of the daily lowest price, with today's price vs. it
-    ("50c (now +20%)"; "over 3 days" while there's less data than the period).
   - The lowest price by time of day (3-hour blocks, your local time) and by day of
     week, as bars around the item's usual level: green below it (a time to buy), red
     above (a time to sell); faint with fewer than 2 scans behind them. Each bar is

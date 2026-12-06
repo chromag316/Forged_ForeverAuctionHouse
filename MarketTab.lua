@@ -7,16 +7,16 @@ local _, ns = ...
 -- right panel (where it has its list of auctions, same background).
 --
 -- Pick an item with the search box (the only way to pick one); the left
--- panel shows its current price, market value, volatility, sales velocity,
--- trend and order book (OrderBook.lua); the right panel a 30-day graph:
+-- panel shows its current price, market value, trend, sales and days of
+-- supply, and the order book's wall, your listings and supply (OrderBook.lua);
+-- the right panel (its "Timing" tab, the default) the price by time of day
+-- and weekday (Market.Timing), or (its "Price History" tab) a 30-day graph:
 --   gold line   daily lowest price
 --   gray line   daily highest price
 --   blue line   market value (price history)
---   gray bars   estimated sales per day
--- or (its "Timing" tab) the 7- and 30-day averages and the price by time of
--- day and weekday (Market.Timing);
--- and under the graph, profit after costs: flip margin, deposit and its
--- expected loss, break-even buy price and vendor prices.
+--   gray bars   estimated sales per day;
+-- and under both, profit after costs: flip margin, deposit and its expected
+-- loss, and vendor prices when they beat the auction house.
 -- Data: Market.lua (daily summaries for 30 days, scan snapshots for 3 days)
 -- and the price history. The graph is drawn with the client's own line and
 -- texture widgets. The tab itself is added by Tabs.lua.
@@ -223,49 +223,49 @@ end
 -- buy N" rows: Forever's commodity purchase already shows the exact price
 -- for any quantity in Blizzard's buy view.)
 local ROWS = {
-    { "price", "Lowest now" }, { "value", "Market value" }, { "today", "Today's lowest" },
-    { "volatility", "Volatility" }, { "trend", "Trend (24 h)" },
+    { "price", "Lowest now" }, { "value", "Market value" }, { "trend", "Trend (24 h)" },
     false,
-    { "sales", "Sales" }, { "sellthrough", "Sell-through" }, { "dayssupply", "Days of supply" },
-    { "data", "Data" },
+    { "sales", "Sales" }, { "dayssupply", "Days of supply" },
     false,
-    { "below", "Below value" }, { "wall", "Wall" },
-    false,
-    { "sellers", "Sellers" }, { "own", "Your listings" }, { "supply", "Supply" },
+    { "wall", "Wall" }, { "own", "Your listings" }, { "supply", "Supply" },
 }
 local ROW_TOP = -96    -- first row, below the item display (12 + 72 + 8 + 4)
 local ROW_STEP = 21
 local ROW_GAP = 8
 local LABEL_WIDTH = 110
 
--- Confidence (Market.Confidence) as shown after the Data row's text.
+-- Confidence (Market.Confidence) as text, e.g. in Sell From Bags' tooltip.
 local CONFIDENCE_COLORS = { low = "|cffff5050", medium = "|cffffff00", high = "|cff40c040" }
 function MarketTab.ConfidenceText(level)
     return ("%s(%s)|r"):format(CONFIDENCE_COLORS[level] or "", level)
 end
 
--- With low confidence, the figures that rest on the history are grayed.
+-- The Sales value's color by confidence: green high, yellow medium, gray low;
+-- what it rests on ("25 scans, 12.1 days (high)") is in its tooltip.
 local DIM = "|cff808080"
-local LOW_DATA_ROWS = { "volatility", "trend", "sales", "sellthrough", "dayssupply", "supply" }
+local SALES_COLORS = { low = DIM, medium = "|cffffff00", high = "|cff40c040" }
+-- With low confidence, the other figures that rest on the history are grayed.
+local LOW_DATA_ROWS = { "trend", "dayssupply", "supply" }
+-- The order book rows are grayed when the book is older than this, or
+-- only partly loaded.
+local BOOK_FRESH = 5 * 60
 
--- Values for the rows (OrderBook.lua for below / wall / sellers / own),
--- and the order book's note. Without a book, the Below value row says why.
+-- Values for the rows (OrderBook.lua for wall / own); `salesTip` is the
+-- Sales row's tooltip. Without a book, the Wall row says why.
 function MarketTab.RowValues(key)
     local s = ns.Market.Stats(key)
     local confidence = ns.Market.Confidence(s)
     local v = {
         price = s.listed and ("%s (%s listed)"):format(Money(s.price), Count(s.quantity or 0)) or "not listed",
         value = Money(s.value),
-        today = Money(s.today),
-        volatility = s.volatility and Pct(s.volatility * 100) or "---",
-        sales = s.salesPerDay and ("~%s sold/day"):format(MarketTab.Decimal(s.salesPerDay)) or "---",
+        sales = s.salesPerDay and ("%s~%s sold/day|r"):format(SALES_COLORS[confidence] or "",
+            MarketTab.Decimal(s.salesPerDay)) or "---",
         trend = Pct(s.trend, true),
-        data = MarketTab.DataText(s.scans, s.days),
-        below = "---", wall = "---",
-        sellers = "---", own = "---", supply = MarketTab.SupplyText(key, s.quantity),
+        wall = "---", own = "---", supply = MarketTab.SupplyText(key, s.quantity),
     }
-    v.sellthrough, v.dayssupply = MarketTab.DemandText(s.salesPerDay, s.quantity)
-    if s.days then v.data = v.data .. " " .. MarketTab.ConfidenceText(confidence) end
+    v.salesTip = s.days and (MarketTab.DataText(s.scans, s.days) .. " " .. MarketTab.ConfidenceText(confidence)) or nil
+    local _
+    _, v.dayssupply = MarketTab.DemandText(s.salesPerDay, s.quantity)
     if confidence == "low" then
         for _, row in ipairs(LOW_DATA_ROWS) do
             if v[row] ~= "---" then v[row] = DIM .. v[row] .. "|r" end
@@ -275,29 +275,25 @@ function MarketTab.RowValues(key)
     local book = OB.Get(key)
     if not book then
         if OB.IsLoading(key) then
-            v.below = "loading..."
+            v.wall = "loading..."
         elseif OB.Failed(key) then
-            v.below = "no answer; try again in a minute"
+            v.wall = "no answer; try again in a minute"
         else
-            v.below = "not loaded (not during a scan)"
+            v.wall = "not loaded (not during a scan)"
         end
-        return v, ""
+        return v
     end
-    local age = time() - book.t
-    local note = "Order book: " .. (age < 60 and "just now" or (math.floor(age / 60) .. " min ago"))
-        .. (book.complete and "" or ", partly loaded")
     if #book.levels == 0 then
-        v.below = "nothing listed with a buyout"
-        return v, note
-    end
-    if s.value then
-        local below, cost = OB.BelowValue(book, s.value)
-        v.below = below > 0 and ("%s for %s"):format(Count(below), Money(cost)) or "none"
+        v.wall = "nothing listed with a buyout"
+        return v
     end
     local wallPrice, wallQuantity = OB.Wall(book)
     v.wall = wallPrice and ("%s at %s"):format(Count(wallQuantity), Money(wallPrice)) or "none"
-    v.sellers, v.own = MarketTab.CompetitionText(book.competition, book.commodity)
-    return v, note
+    _, v.own = MarketTab.CompetitionText(book.competition, book.commodity)
+    if time() - book.t > BOOK_FRESH or not book.complete then
+        v.wall, v.own = DIM .. v.wall .. "|r", DIM .. v.own .. "|r"
+    end
+    return v
 end
 
 local GOOD, BAD = "|cff40c040", "|cffff5050"
@@ -381,8 +377,7 @@ end
 ------------------------------------------------------------------------
 
 local PROFIT_ROWS = {
-    { "flip", "Flip margin" }, { "deposit", "Deposit" }, { "breakeven", "Break-even buy" },
-    { "vendor", "Vendor" },
+    { "flip", "Flip margin" }, { "deposit", "Deposit" }, { "vendor", "Vendor" },
 }
 local PROFIT_STEP = 20
 local PROFIT_HEIGHT = #PROFIT_ROWS * PROFIT_STEP + 22
@@ -438,7 +433,7 @@ function MarketTab.DepositPerUnit(key, duration)
 end
 
 ------------------------------------------------------------------------
--- Timing: the right panel's second view ("Timing" tab)
+-- Timing: the right panel's first view ("Timing" tab, the default)
 ------------------------------------------------------------------------
 
 -- View tabs: like the Sell view's "Create Auction" tab, on the right
@@ -459,20 +454,10 @@ local DAY_LABELS = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
 local MIN_SCALE = 0.05     -- bars: +-5% fills half the chart at least
 local NEUTRAL = 0.02       -- within +-2%: gray
 local FEW_SAMPLES = 2      -- dimmed below 2 scans
-local view = "history"
+local view = "timing" -- the default view
 
 local function Shown(region, show)
     if show then region:Show() else region:Hide() end
-end
-
--- An average of the daily lowest price: "52c (now +15%)", with the days
--- behind it when fewer than the period ("52c over 3 days (now +15%)").
-function MarketTab.AverageText(avg, days, period, price)
-    if not avg then return "---" end
-    local text = Money(avg)
-    if days < period then text = text .. (" over %d %s"):format(days, days == 1 and "day" or "days") end
-    if price and avg > 0 then text = text .. (" (now %s)"):format(Pct((price - avg) / avg * 100, true)) end
-    return text
 end
 
 -- "Cheapest: 03:00-06:00, Tue. Most listed: 18:00-21:00, Sun." from
@@ -555,21 +540,6 @@ local function BuildTiming(right)
     timing:SetPoint("TOPLEFT", right, "TOPLEFT", 12, -10)
     timing:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -16, PROFIT_HEIGHT + 8)
 
-    timing.rows = {}
-    for i, r in ipairs({ { "avg7", "7-day average" }, { "avg30", "30-day average" } }) do
-        local label = timing:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        label:SetWidth(LABEL_WIDTH)
-        label:SetJustifyH("RIGHT")
-        label:SetPoint("TOPLEFT", timing, "TOPLEFT", 0, -(i - 1) * PROFIT_STEP)
-        label:SetText(r[2])
-        local value = timing:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        value:SetJustifyH("LEFT")
-        value:SetWordWrap(false)
-        value:SetPoint("LEFT", label, "RIGHT", 18, 0)
-        value:SetPoint("RIGHT", timing, "RIGHT", 0, 0)
-        timing.rows[r[1]] = { label = label, value = value }
-    end
-
     local function Section(text, y, labels)
         local title = timing:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         title:SetPoint("TOPLEFT", timing, "TOPLEFT", 4, y)
@@ -579,47 +549,36 @@ local function BuildTiming(right)
         chart:SetPoint("TOPRIGHT", timing, "TOPRIGHT", -4, y - 14)
         return chart
     end
-    timing.hours = Section("Lowest price by time of day (3-hour blocks, your local time)", -48, BLOCK_LABELS)
-    timing.days = Section("Lowest price by day of week", -48 - 92, DAY_LABELS)
+    timing.hours = Section("Lowest price by time of day (3-hour blocks, your local time)", -6, BLOCK_LABELS)
+    timing.days = Section("Lowest price by day of week", -6 - 92, DAY_LABELS)
 
+    -- The summary under the weekday chart (below its labels and %s).
     timing.summary = timing:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    timing.summary:SetPoint("BOTTOMLEFT", timing, "BOTTOMLEFT", 4, 14)
+    timing.summary:SetPoint("TOPLEFT", timing.days, "BOTTOMLEFT", 0, -40)
     timing.summary:SetPoint("RIGHT", timing, "RIGHT", 0, 0)
     timing.summary:SetJustifyH("LEFT")
     timing.summary:SetWordWrap(false)
-    timing.note = timing:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    timing.note:SetPoint("BOTTOMLEFT", timing, "BOTTOMLEFT", 4, 0)
-    timing.note:SetPoint("RIGHT", timing, "RIGHT", 0, 0)
-    timing.note:SetJustifyH("LEFT")
     timing:Hide()
     return timing
 end
 
 function MarketTab.DrawTiming(key)
     local timing = panel.graph.timing
-    local s = ns.Market.Stats(key)
-    local a7, n7, a30, n30 = ns.Market.PriceAverages(key)
-    local price = s.listed and s.price or nil
-    timing.rows.avg7.value:SetText(MarketTab.AverageText(a7, n7, 7, price))
-    timing.rows.avg30.value:SetText(MarketTab.AverageText(a30, n30, DAYS, price))
     local t = ns.Market.Timing(key)
     DrawChart(timing.hours, t.hours)
     DrawChart(timing.days, t.days)
-    timing.summary:SetText(MarketTab.TimingSummary(t))
-    local scans = math.floor(t.samples + .5)
-    if scans == 0 then
-        timing.note:SetText("No timing data yet: every scan from now on adds to it.")
+    if math.floor(t.samples + .5) == 0 then
+        timing.summary:SetText("No timing data yet: every scan from now on adds to it.")
     else
-        timing.note:SetText(("Vs. its usual level, from ~%s %s (recent ones count most)."):format(
-            Count(scans), scans == 1 and "scan" or "scans"))
+        timing.summary:SetText(MarketTab.TimingSummary(t))
     end
 end
 
--- "history" (price graph) or "timing"
+-- "timing" (the first tab, the default) or "history" (price graph)
 function MarketTab.SetView(v)
     view = v
     local tabs = panel.graph.viewTabs
-    local index = v == "timing" and 2 or 1
+    local index = v == "timing" and 1 or 2
     tabs.Select(index)
     MarketTab.Show(selectedKey)
 end
@@ -630,9 +589,8 @@ end
 --               loss: deposits are refunded on a sale, lost when the
 --               auction doesn't sell; the chance it sells within the
 --               duration from the sell-through rate (capped at 100%)
---   breakeven   the most you can pay to resell at market value: market
---               value after the cut, minus the expected deposit loss
---   vendor      what a vendor pays (the floor) and sells it for (a ceiling)
+--   vendor      only when it beats the auction house: a vendor pays more
+--               than the lowest listing, or sells it for less (nil if not)
 function MarketTab.ProfitValues(key)
     local s = ns.Market.Stats(key)
     local cut = ns.Strategy and ns.Strategy.AH_CUT or 0.05
@@ -666,17 +624,20 @@ function MarketTab.ProfitValues(key)
         v.deposit = "--- (needs one in your bags)"
     end
 
-    v.breakeven = net and (Money(net - (loss or 0)) .. " to resell at value") or "---"
-
     local vendorPays = select(11, GetItemInfo(itemID))
     local vendorSells, limited
     if ns.Vendor then vendorSells, limited = ns.Vendor.BuyPrice(itemID) end
+    local lowest = s.listed and s.price or nil
     local vendor = {}
-    if vendorPays then vendor[#vendor + 1] = vendorPays > 0 and ("pays " .. Money(vendorPays)) or "pays nothing" end
-    if vendorSells then
+    if vendorPays and vendorPays > 0 and (not lowest or vendorPays > lowest) then
+        vendor[#vendor + 1] = "pays " .. Money(vendorPays)
+    end
+    if vendorSells and (not lowest or vendorSells < lowest) then
         vendor[#vendor + 1] = "sells for " .. Money(vendorSells) .. (limited and " (limited)" or "")
     end
-    v.vendor = #vendor > 0 and table.concat(vendor, ", ") or "---"
+    if #vendor > 0 then
+        v.vendor = table.concat(vendor, ", ") .. (lowest and ", better than the lowest listing" or "")
+    end
     return v
 end
 
@@ -732,14 +693,17 @@ function MarketTab.Show(key)
         display.icon:SetTexture(icon)
     end
 
-    local values, note = MarketTab.RowValues(key)
+    local values = MarketTab.RowValues(key)
     for rowKey, row in pairs(left.rows) do
         row.value:SetText(values[rowKey] or "---")
     end
-    left.note:SetText(note)
+    left.rows.sales.tip = values.salesTip
+    -- Profit rows without a value (Vendor when it's no better) are hidden.
     local profitValues = MarketTab.ProfitValues(key)
     for rowKey, row in pairs(graph.profit.rows) do
-        row.value:SetText(profitValues[rowKey] or "---")
+        local text = profitValues[rowKey]
+        Shown(row.label, text ~= nil)
+        row.value:SetText(text or "")
     end
     local s = ns.Market.Stats(key)
     panel.count:SetText(s.listed and (Count(s.quantity or 0) .. " listed") or "")
@@ -907,14 +871,29 @@ local function BuildLeft(frame)
             value:SetPoint("LEFT", label, "RIGHT", 18, 0)
             value:SetPoint("RIGHT", left, "RIGHT", -10, 0)
             left.rows[r[1]] = { label = label, value = value }
+            if r[1] == "sales" then
+                -- What the Sales figure rests on, on hover.
+                local hover = CreateFrame("Frame", nil, content)
+                hover:SetPoint("TOPLEFT", label, "TOPLEFT", 0, 0)
+                hover:SetPoint("BOTTOMRIGHT", value, "BOTTOMRIGHT", 0, 0)
+                hover:EnableMouse(true)
+                hover:SetScript("OnEnter", function(self)
+                    local tip = left.rows.sales.tip
+                    if not tip then return end
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:SetText("Data", 1, 1, 1)
+                    GameTooltip:AddLine(tip, nil, nil, nil, true)
+                    GameTooltip:AddLine("Scans in the last 3 days and days of data behind the figures.", .8, .8, .8, true)
+                    GameTooltip:Show()
+                end)
+                hover:SetScript("OnLeave", GameTooltip_Hide)
+                left.rows.sales.hover = hover
+            end
             y = y - ROW_STEP
         else
             y = y - ROW_GAP
         end
     end
-    -- Where the Sell view has its Buyout Mode checkbox: the order book's age.
-    left.note = content:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    left.note:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 14, 14)
     return left
 end
 
@@ -951,7 +930,7 @@ local function BuildRight(frame, left)
         PlaySound(SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB or 841)
         MarketTab.SetView(name)
     end
-    for i, t in ipairs({ { "history", "Price History" }, { "timing", "Timing" } }) do
+    for i, t in ipairs({ { "timing", "Timing" }, { "history", "Price History" } }) do
         local d = CreateFrame("Button", nil, right)
         d.left = d:CreateTexture(nil, "ARTWORK")
         d.left:SetAtlas("auctionhouse-selltab-left", true)
@@ -992,7 +971,7 @@ local function BuildRight(frame, left)
     end
     tabs.Select(1)
     right.viewTabs = tabs
-    right.historyTab, right.timingTab = tabs.Tabs[1], tabs.Tabs[2]
+    right.timingTab, right.historyTab = tabs.Tabs[1], tabs.Tabs[2]
 
     -- The graph inside the list area (price labels on the left, day labels
     -- below, the legend at the top).

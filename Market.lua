@@ -446,23 +446,6 @@ function Market.AverageQuantity(key, days, now)
     return sum / weight, weight / DAY
 end
 
--- Average of the daily lowest price over the last 7 and 30 days (days the
--- item was listed): avg7, days7, avg30, days30 (nil without a listed day).
-function Market.PriceAverages(key, now)
-    local series = Market.DailySeries(key, SUMMARY_DAYS, now)
-    local function avg(n)
-        local sum, count = 0, 0
-        for i = math.max(1, #series - n + 1), #series do
-            local e = series[i]
-            if e.min then sum, count = sum + e.min, count + 1 end
-        end
-        if count > 0 then return sum / count, count end
-    end
-    local a7, n7 = avg(7)
-    local a30, n30 = avg(SUMMARY_DAYS)
-    return a7, n7, a30, n30
-end
-
 ------------------------------------------------------------------------
 -- Timing: price and quantity by time of day and day of week
 ------------------------------------------------------------------------

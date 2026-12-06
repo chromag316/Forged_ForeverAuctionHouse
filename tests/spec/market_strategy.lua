@@ -343,15 +343,6 @@ M.Store(now, { ["800:0"] = { p = 80, q = 5, lvl = 0 } }, false)
 eq(ti.tm ~= nil and ti.tm.h[block][2], 1, "scan adds a timing sample")
 ns.History.Value = realValue2
 data.items["800:0"] = nil
--- 7- and 30-day averages of the daily lowest price
-local pa = { s = { { now - 2 * DAY, 10, 5 }, { now - DAY, 20, 5 } }, d = { { math.floor(now / DAY) - 20, 40, 50, 5, 0 } } }
-data.items["810:0"] = pa
-local a7, n7, a30, n30 = M.PriceAverages("810:0", now)
--- detail: day-2 10, day-1 10 and 20, today 20 (carried over): lows 10, 10, 20
-near(a7, 40 / 3, "7-day average of daily lows"); eq(n7, 3, "3 listed days in the last 7")
-near(a30, 80 / 4, "30-day average includes the summary day"); eq(n30, 4, "4 listed days")
-data.items["810:0"] = nil
-eq(M.PriceAverages("811:0", now), nil, "no data: no average")
 -- data confidence: low / medium / high from scans, days and a market value
 local CC = M.CONFIDENCE
 CC.lowScans, CC.lowDays = realConfidence.lowScans, realConfidence.lowDays

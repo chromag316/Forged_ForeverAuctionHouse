@@ -390,10 +390,11 @@ eq(rawget(L, "tab"), nil, "no tab above the left panel")
 eq(mpanel.search.points[1][1], "TOPLEFT", "search box TOPLEFT"); eq(mpanel.search.points[1][2], AuctionHouseFrame, "on the window")
 eq(mpanel.search.points[1][4], 70, "after the portrait"); eq(mpanel.search.points[1][5], -40, "Buy view's height")
 eq(R.historyTab.label.text, "Price History", "history tab"); eq(R.timingTab.label.text, "Timing", "timing tab")
-eq(R.historyTab.points[1][1], "BOTTOMLEFT", "first tab's bottom left"); eq(R.historyTab.points[1][2], R, "on the right panel")
-eq(R.historyTab.points[1][4], 0, "at the panel's left edge"); eq(R.historyTab.points[1][5], -3, "3 into the border, as Create Auction")
-eq(R.timingTab.points[1][2], R.historyTab, "Timing tab after Price History")
-eq(R.viewTabs.selected, 1, "Price History tab selected")
+eq(R.timingTab.points[1][1], "BOTTOMLEFT", "first tab's bottom left"); eq(R.timingTab.points[1][2], R, "on the right panel")
+eq(R.timingTab.points[1][4], 0, "at the panel's left edge"); eq(R.timingTab.points[1][5], -3, "3 into the border, as Create Auction")
+eq(R.historyTab.points[1][2], R.timingTab, "Price History tab after Timing")
+eq(R.viewTabs.selected, 1, "Timing tab selected by default")
+ns.MarketTab.SetView("history") -- the graph checks below
 eq(mpanel.left.display.name.text, "|cffffffffCloth|r", "item name")
 eq(mpanel.left.rows.price.value.text, "9c (35 listed)", "lowest now row")
 eq(mpanel.left.rows.price.label.text, "Lowest now", "row label")
@@ -436,7 +437,7 @@ eq(#sentQueries, before + 1, "item search sent")
 local q1 = sentQueries[#sentQueries]
 eq(q1.itemKey.itemID, 100, "for the shown item"); eq(q1.sorts[1].sortOrder, 0, "sorted by price"); eq(q1.separate, true, "own items separate")
 -- (C_Timer runs at once here, so the 15 s timeout has already passed)
-eq(mpanel.left.rows.below.value.text:find("no answer", 1, true) ~= nil, true, "no answer: " .. tostring(mpanel.left.rows.below.value.text))
+eq(mpanel.left.rows.wall.value.text:find("no answer", 1, true) ~= nil, true, "no answer in the Wall row: " .. tostring(mpanel.left.rows.wall.value.text))
 M.Show("100:0")
 eq(#sentQueries, before + 1, "not re-sent right after no answer")
 commodityResults = {
@@ -449,29 +450,31 @@ local rows = mpanel.left.rows
 eq(rawget(rows, "buy1"), nil, "no cost-to-buy rows"); eq(rawget(rows, "buy3"), nil, "none at all")
 eq(ns.OrderBook.CostToBuy, nil, "CostToBuy removed")
 eq(rows.wall.value.text, "30 at 9c", "wall row")
-eq(rows.sellers.label.text, "Sellers", "sellers row")
-eq(rows.sellers.value.text, "3 to 6 at 3 prices", "commodity: a range (a row names 1 of its 3 owners) at N prices")
+for _, gone in ipairs({ "today", "volatility", "sellthrough", "data", "below", "sellers" }) do
+  eq(rawget(rows, gone), nil, "no " .. gone .. " row")
+end
+eq(ns.MarketTab.CompetitionText(ns.OrderBook.Get("100:0").competition, true), "3 to 6 at 3 prices", "sellers text still computed (not shown)")
 eq(rawget(rows, "auctions"), nil, "no auctions row")
 eq(rows.own.value.text, "|cffff5050undercut|r by 30: 5 at 10c", "your listings: undercut by 30 cheaper units")
 eq(rows.supply.value.text:find("235 vs ", 1, true) ~= nil, true, "supply: now vs average: " .. tostring(rows.supply.value.text))
-eq(rows.data.value.text:find("(medium)", 1, true) ~= nil, true, "data row: confidence: " .. tostring(rows.data.value.text))
+eq(rows.sales.tip:find("(medium)", 1, true) ~= nil, true, "sales tooltip: confidence: " .. tostring(rows.sales.tip))
+eq(rows.sales.value.text:sub(1, 10), "|cffffff00", "medium confidence: sales in yellow")
+eq(rows.sales.hover ~= nil, true, "sales row has a tooltip area")
 eq(rows.supply.value.text:find("|cff808080", 1, true), nil, "medium confidence: nothing grayed")
 ns.Market.CONFIDENCE.lowScans = realConfidence.lowScans
 M.Show("100:0")
-eq(rows.data.value.text:find("|cffff5050(low)|r", 1, true) ~= nil, true, "data row: low in red: " .. tostring(rows.data.value.text))
+eq(rows.sales.tip:find("|cffff5050(low)|r", 1, true) ~= nil, true, "sales tooltip: low in red: " .. tostring(rows.sales.tip))
 eq(rows.supply.value.text:sub(1, 10), "|cff808080", "low confidence: history figures grayed")
 eq(rows.sales.value.text:sub(1, 10), "|cff808080", "sales grayed")
 eq(rows.price.value.text:find("|cff808080", 1, true), nil, "current price not grayed")
 ns.Market.CONFIDENCE.lowScans = 0
 M.Show("100:0")
 eq(rows.sales.value.text:find("days", 1, true), nil, "days of data no longer in the sales row: " .. tostring(rows.sales.value.text))
-eq(rows.data.label.text, "Data", "data row")
-eq(rows.data.value.text:find(" scans, ", 1, true) ~= nil, true, "data row: scans and days: " .. tostring(rows.data.value.text))
-eq(rows.sellthrough.label.text, "Sell-through", "sell-through row")
-eq(rows.sellthrough.value.text:find("% per day", 1, true) ~= nil, true, "sell-through value: " .. tostring(rows.sellthrough.value.text))
+eq(rows.sales.tip:find(" scans, ", 1, true) ~= nil, true, "sales tooltip: scans and days: " .. tostring(rows.sales.tip))
 eq(rows.dayssupply.label.text, "Days of supply", "days of supply row")
 eq(rawget(rows, "listed"), nil, "no listings row")
-eq(mpanel.left.note.text, "Order book: just now", "order book age note")
+eq(rawget(mpanel.left, "note"), nil, "no order book age note")
+eq(rows.wall.value.text:find("|cff808080", 1, true), nil, "fresh book: wall not grayed")
 eq(mpanel.count.text, "235 listed", "count left of the refresh button")
 -- refresh button: asks again even though the book is current
 local beforeRefresh = #sentQueries
@@ -500,7 +503,7 @@ M.Show("100:0"); eq(#sentQueries, before + 2, "no duplicate while loading")
 now = now + 120; commodityResults = {}
 fire("COMMODITY_SEARCH_RESULTS_UPDATED", 100)
 eq(ns.OrderBook.Get("100:0") and #ns.OrderBook.Get("100:0").levels, 0, "sold out: empty book")
-eq(mpanel.left.rows.below.value.text, "nothing listed with a buyout", "empty book row")
+eq(mpanel.left.rows.wall.value.text, "nothing listed with a buyout", "empty book: in the Wall row")
 C_Timer.After = realAfter
 -- competition: sellers, auctions, your listings
 local C = ns.OrderBook.Competition
@@ -556,15 +559,14 @@ eq(pv.flip, "|cff40c040+15c each (+19%)|r", "flip: 100 after 5% cut = 95, minus 
 eq(depositArgs[1], 2, "deposit for the sell view's duration"); eq(depositArgs[2], 100, "per unit from 100")
 -- sells 10 of 40 a day: 25% within 24 h, so 75% of the 4c deposit is lost
 eq(pv.deposit, "4c each (24 Hours), ~3c lost", "deposit and expected loss")
-eq(pv.breakeven, "92c to resell at value", "break-even: 95 - 3")
+eq(pv.breakeven, nil, "no break-even row")
 stats = { value = 100, listed = true, price = 120, salesPerDay = 100, quantity = 40 }
 pv = PV("100:0")
 eq(pv.flip, "|cffff5050-25c each (-21%)|r", "negative margin in red")
 eq(pv.deposit, "4c each (24 Hours), ~0c lost", "sells within the duration: nothing lost")
-eq(pv.breakeven, "95c to resell at value", "break-even without deposit loss")
 stats = { listed = false }
 pv = PV("100:0")
-eq(pv.flip, "no market value yet", "no value"); eq(pv.breakeven, "---", "no break-even")
+eq(pv.flip, "no market value yet", "no value")
 eq(pv.deposit, "4c each (24 Hours)", "no sales data: no expected loss")
 stats = { value = 100, listed = false }
 eq(PV("100:0").flip, "not listed", "not listed")
@@ -575,23 +577,28 @@ eq(PV("100:0").deposit, "--- (needs one in your bags)", "item not in bags")
 itemInfoOverride = function() return "Sword", nil, 2, 12, nil, nil, nil, nil, "INVTYPE_WEAPON", nil, 25 end
 ns.Vendor = { BuyPrice = function() return 120, true end }
 pv = PV("100:0")
-eq(pv.vendor, "pays 25c, sells for 120c (limited)", "vendor floor and ceiling")
+eq(pv.vendor, "pays 25c, sells for 120c (limited)", "not listed: the vendor is the only market")
+stats = { value = 100, listed = true, price = 20 }
+eq(PV("100:0").vendor, "pays 25c, better than the lowest listing", "vendor pays more than the lowest listing")
+stats = { value = 100, listed = true, price = 150 }
+eq(PV("100:0").vendor, "sells for 120c (limited), better than the lowest listing", "vendor sells for less")
+stats = { value = 100, listed = true, price = 80 }
+eq(PV("100:0").vendor, nil, "auction house better both ways: no vendor row")
 itemInfoOverride = function() return "Cloth", nil, 1, 5, nil, nil, nil, nil, "", nil, 0 end
 ns.Vendor = nil
+stats = { value = 100, listed = false }
 pv = PV("100:0")
-eq(pv.vendor, "pays nothing", "vendor pays nothing")
+eq(pv.vendor, nil, "vendor pays nothing: no vendor row")
 ns.Market.Stats, itemInfoOverride = realStats, nil
 -- layout: under the graph, which ends above it
 local profit = mpanel.graph.profit
 eq(profit.rows.flip.label.text, "Flip margin", "profit rows under the graph")
-eq(profit.rows.breakeven.label.text, "Break-even buy", "break-even row")
-eq(mpanel.graph.plot.points[2][3], 26 + 4 * 20 + 22, "graph ends above the profit box")
+eq(rawget(profit.rows, "breakeven"), nil, "no break-even row")
+eq(profit.rows.vendor.label.text, "Vendor", "vendor row")
+eq(mpanel.graph.plot.points[2][3], 26 + 3 * 20 + 22, "graph ends above the profit box")
 eq(profit.points[1][1], "BOTTOMLEFT", "box at the panel's bottom")
 -- timing view: averages, summary, switching from the price history
-eq(MT.AverageText(50, 7, 7, 60), "50c (now +20%)", "average vs. now")
-eq(MT.AverageText(50, 3, 30, nil), "50c over 3 days", "fewer days than the period, not listed")
-eq(MT.AverageText(50, 1, 7, 40), "50c over 1 day (now -20%)", "one day")
-eq(MT.AverageText(nil, 0, 7, 40), "---", "no average")
+eq(MT.AverageText, nil, "no 7/30-day averages")
 local tm = { hours = { [2] = { price = 0.9, quantity = 0.5 }, [7] = { price = 1.1, quantity = 1.5 } },
              days = { [2] = { price = 0.95, quantity = 2 }, [7] = { price = 1.05, quantity = 0.2 } } }
 eq(MT.TimingSummary(tm), "Cheapest: 03:00-06:00, Tue. Most listed: 18:00-21:00, Tue.", "summary")
@@ -601,17 +608,17 @@ eq(MT.TimingSummary({ hours = {}, days = {} }), "", "no data: no summary")
 local g = mpanel.graph
 
 M.Show("100:0")
-eq(g.plot.shown, true, "history view by default"); eq(g.timing.shown, false, "timing hidden")
+eq(g.plot.shown, true, "history view (set above)"); eq(g.timing.shown, false, "timing hidden")
 g.timingTab.scripts.OnClick()
-eq(g.viewTabs.selected, 2, "Timing tab selected")
+eq(g.viewTabs.selected, 1, "Timing tab selected")
 eq(g.timing.shown, true, "timing view shown"); eq(g.plot.shown, false, "graph hidden"); eq(g.legend.shown, false, "legend hidden")
 eq(g.profit.shown, true, "profit box stays")
 local labelShown = false; for _, l in ipairs(g.labels) do if l.shown then labelShown = true end end
 eq(labelShown, false, "graph price and day labels hidden")
 eq(#g.labels > 0, true, "the graph had labels")
-eq(g.timing.rows.avg7.label.text, "7-day average", "7-day row")
-eq(g.timing.rows.avg30.label.text, "30-day average", "30-day row")
-eq(g.timing.note.text, "No timing data yet: every scan from now on adds to it.", "no timing yet")
+eq(rawget(g.timing, "rows"), nil, "no average rows"); eq(rawget(g.timing, "note"), nil, "no note line")
+eq(g.timing.summary.text, "No timing data yet: every scan from now on adds to it.", "no timing yet: said in the summary")
+eq(g.timing.summary.points[1][2], g.timing.days, "summary right under the weekday chart")
 eq(#g.timing.hours.bars, 8, "8 time-of-day bars"); eq(#g.timing.days.bars, 7, "7 weekday bars")
 eq(g.timing.hours.bars[1].pct.text, "---", "empty slot")
 eq(g.timing.hours.bars[1].label.text, "00:00", "block start in hh:mm"); eq(g.timing.hours.bars[8].label.text, "21:00", "last block")
@@ -620,10 +627,10 @@ ns.Market.Timing = function() return { hours = { [1] = { price = 0.8, quantity =
 M.Show("100:0")
 eq(g.timing.hours.bars[1].pct.text, "|cff40c040-20%|r", "cheaper slot in green")
 eq(g.timing.hours.bars[2].pct.text, "|cffff5050+20%|r", "pricier slot in red")
-eq(g.timing.note.text, "Vs. its usual level, from ~6 scans (recent ones count most).", "scans note")
+eq(g.timing.summary.text, MT.TimingSummary(ns.Market.Timing("100:0")), "summary with data")
 ns.Market.Timing = realTiming
 g.historyTab.scripts.OnClick()
-eq(g.viewTabs.selected, 1, "Price History tab selected again")
+eq(g.viewTabs.selected, 2, "Price History tab selected again")
 eq(g.plot.shown, true, "back to the history"); eq(g.timing.shown, false, "timing hidden again")
 eq(g.labels[1].shown, true, "labels back with the graph")
 M.Show(nil)
