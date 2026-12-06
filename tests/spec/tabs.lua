@@ -601,9 +601,9 @@ eq(profit.points[1][1], "BOTTOMLEFT", "box at the panel's bottom")
 eq(MT.AverageText, nil, "no 7/30-day averages")
 local tm = { hours = { [2] = { price = 0.9, quantity = 0.5 }, [7] = { price = 1.1, quantity = 1.5 } },
              days = { [2] = { price = 0.95, quantity = 2 }, [7] = { price = 1.05, quantity = 0.2 } } }
-eq(MT.TimingSummary(tm), "Best to buy: 03:00-06:00, Tue. Best to sell: 18:00-21:00, Sun.", "summary")
+eq(MT.TimingSummary(tm), "Best to buy: 03:00-06:00, Tue.\nBest to sell: 18:00-21:00, Sun.", "summary")
 tm.days = { [3] = { price = 1, quantity = 1 } }
-eq(MT.TimingSummary(tm), "Best to buy: 03:00-06:00. Best to sell: 18:00-21:00.", "one weekday: hours only")
+eq(MT.TimingSummary(tm), "Best to buy: 03:00-06:00.\nBest to sell: 18:00-21:00.", "one weekday: hours only")
 eq(MT.TimingSummary({ hours = {}, days = {} }), "", "no data: no summary")
 local g = mpanel.graph
 

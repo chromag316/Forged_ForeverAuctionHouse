@@ -162,8 +162,8 @@ link in chat) while the search box has focus to put its name in the box.
     week, as bars around the item's usual level: green above it (pricier than usual,
     a time to sell), red below (cheaper, a time to buy); faint with fewer than 2 scans
     behind them. Each bar is labeled with its block's start (00:00 to 21:00, hh:mm).
-    Below: the best times ("Best to buy: 00:00-03:00, Fri. Best to sell: 12:00-15:00,
-    Mon."). It's built from listings, not sales: a pricier
+    Below, in larger text, the best times, one per line ("Best to buy: 00:00-03:00,
+    Fri." / "Best to sell: 12:00-15:00, Mon."). It's built from listings, not sales: a pricier
     time means the cheap listings were gone or fewer were selling.
   - Collected by every scan: the price relative to the market value (so a trend
     doesn't look like a time pattern) and the quantity. Older scans count less (half

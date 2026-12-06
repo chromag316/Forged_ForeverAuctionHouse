@@ -460,9 +460,9 @@ local function Shown(region, show)
     if show then region:Show() else region:Hide() end
 end
 
--- "Best to buy: 03:00-06:00, Tue. Best to sell: 18:00-21:00, Sun." from
+-- "Best to buy: 03:00-06:00, Tue.\nBest to sell: 18:00-21:00, Sun." from
 -- Market.Timing: buy when the lowest price is lowest vs. usual, sell when
--- it's highest (short, to fit one line; each part needs two slots with data
+-- it's highest (one line each; each part needs two slots with data
 -- to compare).
 function MarketTab.TimingSummary(t)
     local function best(slots, labels, field, lowest)
@@ -482,7 +482,7 @@ function MarketTab.TimingSummary(t)
     end
     local buy, sell = part("Best to buy", "price", true), part("Best to sell", "price", false)
     if not buy then return "" end
-    return buy .. (sell and (" " .. sell) or "")
+    return buy .. (sell and ("\n" .. sell) or "")
 end
 
 local function Chart(parent, labels)
@@ -547,19 +547,21 @@ local function BuildTiming(right)
         title:SetPoint("TOPLEFT", timing, "TOPLEFT", 4, y)
         title:SetText(text)
         local chart = Chart(timing, labels)
-        chart:SetPoint("TOPLEFT", timing, "TOPLEFT", 4, y - 18)
-        chart:SetPoint("TOPRIGHT", timing, "TOPRIGHT", -4, y - 18)
+        chart:SetPoint("TOPLEFT", timing, "TOPLEFT", 4, y - 24)
+        chart:SetPoint("TOPRIGHT", timing, "TOPRIGHT", -4, y - 24)
         return chart
     end
     timing.hours = Section("Lowest price by time of day (3-hour blocks, your local time)", -12, BLOCK_LABELS)
-    timing.days = Section("Lowest price by day of week", -12 - 92, DAY_LABELS)
+    timing.days = Section("Lowest price by day of week", -12 - 108, DAY_LABELS)
 
-    -- The summary under the weekday chart (below its labels and %s).
-    timing.summary = timing:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    -- The summary under the weekday chart (below its labels and %s), in the
+    -- profit rows' font: it's the view's main answer.
+    timing.summary = timing:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     timing.summary:SetPoint("TOPLEFT", timing.days, "BOTTOMLEFT", 0, -40)
     timing.summary:SetPoint("RIGHT", timing, "RIGHT", 0, 0)
     timing.summary:SetJustifyH("LEFT")
-    timing.summary:SetWordWrap(false)
+    timing.summary:SetJustifyV("TOP")
+    timing.summary:SetSpacing(4)
     timing:Hide()
     return timing
 end
