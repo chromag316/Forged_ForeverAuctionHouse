@@ -94,7 +94,10 @@ local function eq(a, b, msg) if a ~= b then fails = fails + 1; io.write("FAIL " 
 local function sends() local n = 0; for _, q in ipairs(sent) do if type(q) == "table" then n = n + 1 end end; return n end
 local function ready_tick() ready = true; tick(0.6) end
 local Buy, ItemBuy = AuctionHouseFrameDisplayMode.Buy, AuctionHouseFrameDisplayMode.ItemBuy
-local function open() fire("AUCTION_HOUSE_SHOW"); AuctionHouseFrame:SetDisplayMode(Buy) end
+-- Each open is 11 minutes after the last (an auto scan waits 10 minutes
+-- after a completed scan); openAt(0) opens without the clock moving.
+local function openAt(minutes) now = now + minutes * 60; fire("AUCTION_HOUSE_SHOW"); AuctionHouseFrame:SetDisplayMode(Buy) end
+local function open() openAt(11) end
 local function finishScan() serveFirst(); serveMore(); serveMore() end
 
 fire("ADDON_LOADED", "Forged_ForeverAuctionHouse")
@@ -122,6 +125,33 @@ eq(printed[#printed]:match("Scan complete: 300 items %(%d+s%)$") ~= nil, true, "
 -- completed: no restart on returning to Buy
 AuctionHouseFrame:SetDisplayMode(ItemBuy); AuctionHouseFrame:SetDisplayMode(Buy); tick(1)
 eq(ns.FullScan.IsScanning(), false, "no second auto scan after completing")
+fire("AUCTION_HOUSE_CLOSED")
+
+-- 1b. within 10 minutes of a completed scan: no auto scan
+fire("AUCTION_HOUSE_CLOSED")
+openAt(5); ready_tick()
+eq(ns.FullScan.IsScanning(), false, "no auto scan 5 minutes after the last one")
+fire("AUCTION_HOUSE_CLOSED")
+openAt(4.9); ready_tick()
+eq(ns.FullScan.IsScanning(), false, "nor at 9.9 minutes")
+fire("AUCTION_HOUSE_CLOSED")
+openAt(0.1); ready_tick()
+eq(ns.FullScan.IsScanning(), true, "auto scan at 10 minutes")
+fire("AUCTION_HOUSE_CLOSED")
+-- a stopped scan doesn't count: the next open scans again
+openAt(1); ready_tick()
+eq(ns.FullScan.IsScanning(), true, "a stopped scan doesn't reset the 10 minutes")
+fire("AUCTION_HOUSE_CLOSED")
+-- a completed Full Scan (button) counts too
+openAt(11); ready_tick(); finishScan()
+fire("AUCTION_HOUSE_CLOSED")
+ns.db.autoscan = false
+openAt(11); button.scripts.OnClick(); ready_tick(); finishScan()
+ns.db.autoscan = true
+fire("AUCTION_HOUSE_CLOSED")
+openAt(3); ready_tick()
+eq(ns.FullScan.IsScanning(), false, "a completed Full Scan also starts the 10 minutes")
+eq(ns.FullScan.AutoScanDue(now + 7 * 60), true, "due 10 minutes after it")
 fire("AUCTION_HOUSE_CLOSED")
 
 -- 2. keeps going in another view; the status shows there until it ends

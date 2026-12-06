@@ -27,7 +27,9 @@ local _, ns = ...
 --
 -- Auto scan (on by default, ns.db.autoscan):
 --   A scan starts by itself shortly after the auction house opens on the Buy
---   view (after Blizzard's own favorites request). If you leave the Buy view
+--   view (after Blizzard's own favorites request), if the last completed
+--   scan on this realm and faction (auto or Full Scan) finished at least
+--   AUTO_INTERVAL ago. If you leave the Buy view
 --   before it starts, it starts when you're back. Your own search, Stop, a
 --   server error or timeout, or one completed auto scan end auto scanning
 --   until the auction house is opened again.
@@ -39,11 +41,15 @@ local THROTTLE_POLL = 0.25 -- seconds between "is the server ready?" checks
 local PAGE_TIMEOUT = 20    -- seconds to wait for a page before giving up
 
 local AUTO_START_DELAY = 0.5 -- seconds after opening the auction house
+local AUTO_INTERVAL = 10 * 60 -- an auto scan only this long after the last completed scan
+FullScan.AUTO_INTERVAL = AUTO_INTERVAL
 
 ns.DEFAULTS.autoscan = true
 -- Item count of the last completed scan per realm/faction, used as the
 -- progress estimate (the server doesn't say how many items a search returns).
 ns.DEFAULTS.scan_estimate = {}
+-- When the last completed scan finished (time()) per realm/faction.
+ns.DEFAULTS.scan_finished = {}
 
 local scan       -- { pages, items, started, waiting, token, auto } while scanning
 local ownQuery   -- true while we call SendBrowseQuery ourselves
@@ -149,6 +155,7 @@ local function Finish(outcome)
     if s.auto then autoVisit = false end
     if outcome == "done" then
         ns.db.scan_estimate[EstimateKey()] = s.items
+        ns.db.scan_finished[EstimateKey()] = time()
     end
     local key = (outcome == "done" and s.auto) and "done_auto" or outcome
     local format = END_TEXT[key]
@@ -327,8 +334,14 @@ local function ScheduleAutoScan()
 end
 FullScan.TryAutoScan = TryAutoScan
 
+-- Whether an auto scan is due: none completed yet, or AUTO_INTERVAL passed.
+function FullScan.AutoScanDue(now)
+    local last = ns.db.scan_finished[EstimateKey()]
+    return not last or (now or time()) - last >= AUTO_INTERVAL
+end
+
 ns:On("AUCTION_HOUSE_SHOW", function()
-    autoVisit, autoStarted = ns.db.autoscan and true or false, false
+    autoVisit, autoStarted = (ns.db.autoscan and FullScan.AutoScanDue()) and true or false, false
     ShowIdleText()
     ScheduleAutoScan()
 end)
@@ -347,7 +360,7 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
         GameTooltip:AddLine("Search the whole auction house and record the lowest price of every item.", 1, 1, 1, true)
         GameTooltip:AddLine("Keeps going if you open an item or change tabs. Stops if you search.", nil, nil, nil, true)
         GameTooltip:AddLine("The end message is printed in chat.", nil, nil, nil, true)
-        GameTooltip:AddLine("An auto scan also starts when the auction house opens (/fah autoscan on|off).", nil, nil, nil, true)
+        GameTooltip:AddLine("An auto scan also starts when the auction house opens, 10 minutes or more after the last completed scan (/fah autoscan on|off).", nil, nil, nil, true)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)

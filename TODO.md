@@ -5,7 +5,8 @@
 1. ~~**Auto scan when the auction house opens.**~~ Done (`FullScan.lua`, on by default;
    the checkbox comes with item 4). Start a scan when Blizzard's window
    opens, but only while you're idle on the Buy view: no search of your own showing,
-   not in an item, Sell or Auctions view. Once started it keeps going when you open
+   not in an item, Sell or Auctions view, and only 10 minutes or more after the last
+   completed scan (auto or Full Scan). Once started it keeps going when you open
    an item or change tabs (being tested in game: the other views' own searches must
    not replace the scan's list).
 2. ~~**Move the scan status text** to the left of where it is now.~~ Done: it now starts

@@ -45,7 +45,8 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
   - A scan only gives the lowest price per item, not every auction. Forever's
     `ReplicateItems` ("get all") does nothing, so a paged search is the only way.
 - **Auto scan**: a scan also starts by itself shortly after the auction house opens
-  on the Buy page and keeps going if you open an item or change tabs. Your own search,
+  on the Buy page, if the last completed scan finished at least 10 minutes ago, and
+  keeps going if you open an item or change tabs. Your own search,
   Stop, a server error or timeout, or one completed auto scan end auto scanning until
   you open the auction house again. `/fah autoscan on` or `off` turns it on or off
   (on by default, saved); turning it off also stops a running auto scan.
