@@ -223,7 +223,7 @@ end
 -- buy N" rows: Forever's commodity purchase already shows the exact price
 -- for any quantity in Blizzard's buy view.)
 local ROWS = {
-    { "price", "Lowest now" }, { "value", "Market value" }, { "trend", "Trend (24 h)" },
+    { "price", "List price" }, { "value", "Market value" }, { "trend", "Trend (24 h)" },
     false,
     { "sales", "Sales" }, { "dayssupply", "Days of supply" },
     false,
@@ -460,8 +460,9 @@ local function Shown(region, show)
     if show then region:Show() else region:Hide() end
 end
 
--- "Cheapest: 03:00-06:00, Tue. Most listed: 18:00-21:00, Sun." from
--- Market.Timing (short, to fit one line; each part needs two slots with data
+-- "Best to buy: 03:00-06:00, Tue. Best to sell: 18:00-21:00, Sun." from
+-- Market.Timing: buy when the lowest price is lowest vs. usual, sell when
+-- it's highest (short, to fit one line; each part needs two slots with data
 -- to compare).
 function MarketTab.TimingSummary(t)
     local function best(slots, labels, field, lowest)
@@ -479,9 +480,9 @@ function MarketTab.TimingSummary(t)
         if hour and day then return ("%s: %s, %s."):format(prefix, hour, day) end
         if hour or day then return ("%s: %s."):format(prefix, hour or day) end
     end
-    local cheap, listed = part("Cheapest", "price", true), part("Most listed", "quantity", false)
-    if not cheap then return "" end
-    return cheap .. (listed and (" " .. listed) or "")
+    local buy, sell = part("Best to buy", "price", true), part("Best to sell", "price", false)
+    if not buy then return "" end
+    return buy .. (sell and (" " .. sell) or "")
 end
 
 local function Chart(parent, labels)
@@ -503,7 +504,8 @@ local function Chart(parent, labels)
     return chart
 end
 
--- Bars around the middle line: up = pricier than usual, down = cheaper.
+-- Bars around the middle line: up = pricier than usual (green: a time to
+-- sell), down = cheaper (red: a time to buy, i.e. not to sell).
 local function DrawChart(chart, slots)
     local n = #chart.bars
     local width = chart:GetWidth()
@@ -518,7 +520,7 @@ local function DrawChart(chart, slots)
         local slot = slots[i]
         if slot then
             local dev = slot.price - 1
-            local color = dev < -NEUTRAL and { .25, .75, .25 } or dev > NEUTRAL and { 1, .31, .31 } or BAR_COLOR
+            local color = dev > NEUTRAL and { .25, .75, .25 } or dev < -NEUTRAL and { 1, .31, .31 } or BAR_COLOR
             local alpha = slot.weight < FEW_SAMPLES and .35 or .9
             b.bar:SetColorTexture(color[1], color[2], color[3], alpha)
             b.bar:ClearAllPoints()
@@ -526,7 +528,7 @@ local function DrawChart(chart, slots)
             b.bar:SetPoint(dev >= 0 and "BOTTOM" or "TOP", chart, "LEFT", x, 0)
             b.bar:Show()
             local text = Pct(dev * 100, true)
-            if dev < -NEUTRAL then text = GOOD .. text .. "|r" elseif dev > NEUTRAL then text = BAD .. text .. "|r" end
+            if dev > NEUTRAL then text = GOOD .. text .. "|r" elseif dev < -NEUTRAL then text = BAD .. text .. "|r" end
             b.pct:SetText(text)
         else
             b.bar:Hide()
@@ -549,8 +551,8 @@ local function BuildTiming(right)
         chart:SetPoint("TOPRIGHT", timing, "TOPRIGHT", -4, y - 14)
         return chart
     end
-    timing.hours = Section("Lowest price by time of day (3-hour blocks, your local time)", -6, BLOCK_LABELS)
-    timing.days = Section("Lowest price by day of week", -6 - 92, DAY_LABELS)
+    timing.hours = Section("Lowest price by time of day (3-hour blocks, your local time)", -12, BLOCK_LABELS)
+    timing.days = Section("Lowest price by day of week", -12 - 92, DAY_LABELS)
 
     -- The summary under the weekday chart (below its labels and %s).
     timing.summary = timing:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -558,6 +560,13 @@ local function BuildTiming(right)
     timing.summary:SetPoint("RIGHT", timing, "RIGHT", 0, 0)
     timing.summary:SetJustifyH("LEFT")
     timing.summary:SetWordWrap(false)
+    -- What the colors mean, under the summary.
+    timing.key = timing:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    timing.key:SetPoint("TOPLEFT", timing.summary, "BOTTOMLEFT", 0, -4)
+    timing.key:SetPoint("RIGHT", timing, "RIGHT", 0, 0)
+    timing.key:SetJustifyH("LEFT")
+    timing.key:SetWordWrap(false)
+    timing.key:SetText("|cff40c040Green|r: pricier than usual (sell).  |cffff5050Red|r: cheaper than usual (buy).")
     timing:Hide()
     return timing
 end

@@ -397,7 +397,7 @@ eq(R.viewTabs.selected, 1, "Timing tab selected by default")
 ns.MarketTab.SetView("history") -- the graph checks below
 eq(mpanel.left.display.name.text, "|cffffffffCloth|r", "item name")
 eq(mpanel.left.rows.price.value.text, "9c (35 listed)", "lowest now row")
-eq(mpanel.left.rows.price.label.text, "Lowest now", "row label")
+eq(mpanel.left.rows.price.label.text, "List price", "row label")
 eq(mpanel.left.rows.sales.value.text:find("sold/day", 1, true) ~= nil, true, "sales row: " .. tostring(mpanel.left.rows.sales.value.text))
 eq(mpanel.graph.plot.shown, true, "graph shown")
 eq(mpanel.graph.empty.shown, false, "graph has data")
@@ -601,9 +601,9 @@ eq(profit.points[1][1], "BOTTOMLEFT", "box at the panel's bottom")
 eq(MT.AverageText, nil, "no 7/30-day averages")
 local tm = { hours = { [2] = { price = 0.9, quantity = 0.5 }, [7] = { price = 1.1, quantity = 1.5 } },
              days = { [2] = { price = 0.95, quantity = 2 }, [7] = { price = 1.05, quantity = 0.2 } } }
-eq(MT.TimingSummary(tm), "Cheapest: 03:00-06:00, Tue. Most listed: 18:00-21:00, Tue.", "summary")
+eq(MT.TimingSummary(tm), "Best to buy: 03:00-06:00, Tue. Best to sell: 18:00-21:00, Sun.", "summary")
 tm.days = { [3] = { price = 1, quantity = 1 } }
-eq(MT.TimingSummary(tm), "Cheapest: 03:00-06:00. Most listed: 18:00-21:00.", "one weekday: hours only")
+eq(MT.TimingSummary(tm), "Best to buy: 03:00-06:00. Best to sell: 18:00-21:00.", "one weekday: hours only")
 eq(MT.TimingSummary({ hours = {}, days = {} }), "", "no data: no summary")
 local g = mpanel.graph
 
@@ -625,8 +625,9 @@ eq(g.timing.hours.bars[1].label.text, "00:00", "block start in hh:mm"); eq(g.tim
 local realTiming = ns.Market.Timing
 ns.Market.Timing = function() return { hours = { [1] = { price = 0.8, quantity = 1, weight = 5 }, [2] = { price = 1.2, quantity = 1, weight = 1 } }, days = {}, samples = 6 } end
 M.Show("100:0")
-eq(g.timing.hours.bars[1].pct.text, "|cff40c040-20%|r", "cheaper slot in green")
-eq(g.timing.hours.bars[2].pct.text, "|cffff5050+20%|r", "pricier slot in red")
+eq(g.timing.hours.bars[1].pct.text, "|cffff5050-20%|r", "cheaper slot in red (buy)")
+eq(g.timing.hours.bars[2].pct.text, "|cff40c040+20%|r", "pricier slot in green (sell)")
+eq(g.timing.key.text:find("pricier than usual (sell)", 1, true) ~= nil, true, "color key")
 eq(g.timing.summary.text, MT.TimingSummary(ns.Market.Timing("100:0")), "summary with data")
 ns.Market.Timing = realTiming
 g.historyTab.scripts.OnClick()

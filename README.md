@@ -117,7 +117,7 @@ As on the Buy page, shift-click an item (in your bags, on the character sheet or
 link in chat) while the search box has focus to put its name in the box.
 
 - **Left panel**, in three groups:
-  - **Price**: lowest now and how many are listed, market value, the 24-hour trend.
+  - **Price**: list price (the lowest listing) and how many are listed, market value, the 24-hour trend.
   - **Demand**:
     - Sales: estimated sold per day. "Sold" means listings that disappeared between
       scans, which includes auctions that expired or were cancelled, so it's an upper
@@ -159,10 +159,12 @@ link in chat) while the search box has focus to put its name in the box.
 
 - **Timing**:
   - The lowest price by time of day (3-hour blocks, your local time) and by day of
-    week, as bars around the item's usual level: green below it (a time to buy), red
-    above (a time to sell); faint with fewer than 2 scans behind them. Each bar is
-    labeled with its block's start (00:00 to 21:00, hh:mm). Below: when it's cheapest
-    and when the most is listed ("Cheapest: 18:00-21:00, Tue. Most listed: 00:00-03:00, Sat.").
+    week, as bars around the item's usual level: green above it (pricier than usual,
+    a time to sell), red below (cheaper, a time to buy); faint with fewer than 2 scans
+    behind them. Each bar is labeled with its block's start (00:00 to 21:00, hh:mm).
+    Below: the best times ("Best to buy: 00:00-03:00, Fri. Best to sell: 12:00-15:00,
+    Mon.") and a key to the colors. It's built from listings, not sales: a pricier
+    time means the cheap listings were gone or fewer were selling.
   - Collected by every scan: the price relative to the market value (so a trend
     doesn't look like a time pattern) and the quantity. Older scans count less (half
     every 10 days); nothing older than 30 days.
