@@ -547,8 +547,8 @@ local function BuildTiming(right)
         title:SetPoint("TOPLEFT", timing, "TOPLEFT", 4, y)
         title:SetText(text)
         local chart = Chart(timing, labels)
-        chart:SetPoint("TOPLEFT", timing, "TOPLEFT", 4, y - 14)
-        chart:SetPoint("TOPRIGHT", timing, "TOPRIGHT", -4, y - 14)
+        chart:SetPoint("TOPLEFT", timing, "TOPLEFT", 4, y - 18)
+        chart:SetPoint("TOPRIGHT", timing, "TOPRIGHT", -4, y - 18)
         return chart
     end
     timing.hours = Section("Lowest price by time of day (3-hour blocks, your local time)", -12, BLOCK_LABELS)
@@ -560,13 +560,6 @@ local function BuildTiming(right)
     timing.summary:SetPoint("RIGHT", timing, "RIGHT", 0, 0)
     timing.summary:SetJustifyH("LEFT")
     timing.summary:SetWordWrap(false)
-    -- What the colors mean, under the summary.
-    timing.key = timing:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    timing.key:SetPoint("TOPLEFT", timing.summary, "BOTTOMLEFT", 0, -4)
-    timing.key:SetPoint("RIGHT", timing, "RIGHT", 0, 0)
-    timing.key:SetJustifyH("LEFT")
-    timing.key:SetWordWrap(false)
-    timing.key:SetText("|cff40c040Green|r: pricier than usual (sell).  |cffff5050Red|r: cheaper than usual (buy).")
     timing:Hide()
     return timing
 end

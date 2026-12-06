@@ -627,7 +627,7 @@ ns.Market.Timing = function() return { hours = { [1] = { price = 0.8, quantity =
 M.Show("100:0")
 eq(g.timing.hours.bars[1].pct.text, "|cffff5050-20%|r", "cheaper slot in red (buy)")
 eq(g.timing.hours.bars[2].pct.text, "|cff40c040+20%|r", "pricier slot in green (sell)")
-eq(g.timing.key.text:find("pricier than usual (sell)", 1, true) ~= nil, true, "color key")
+eq(rawget(g.timing, "key"), nil, "no color key")
 eq(g.timing.summary.text, MT.TimingSummary(ns.Market.Timing("100:0")), "summary with data")
 ns.Market.Timing = realTiming
 g.historyTab.scripts.OnClick()
