@@ -18,6 +18,12 @@ local _, ns = ...
 --   while, or the auction house closes. It keeps going when you open an item
 --   or change tabs.
 --
+-- It pauses while an item is in the Sell view's form: page requests use the
+-- same server throttle as posting, so Blizzard's Create Auction button
+-- would flicker between enabled and disabled until the scan ended. It goes
+-- on where it was once the form is empty again (posted, removed) or you
+-- leave the Sell view.
+--
 -- Status text in the bottom bar: the scan's progress while it runs (on every
 -- view), otherwise the market summary from FullScan.SetIdleText (Sell From
 -- Bags' summary); the end message goes to chat.
@@ -51,7 +57,8 @@ ns.DEFAULTS.scan_estimate = {}
 -- When the last completed scan finished (time()) per realm/faction.
 ns.DEFAULTS.scan_finished = {}
 
-local scan       -- { pages, items, started, waiting, token, auto } while scanning
+local scan       -- { pages, items, started, waiting, token, auto, inflight, unsent } while scanning
+local paused     -- true while an item is in a sell form
 local ownQuery   -- true while we call SendBrowseQuery ourselves
 local button, status, statusFrame
 local idleText   -- function returning the text shown while not scanning
@@ -82,6 +89,7 @@ function FullScan.Estimate()
 end
 
 local RATE_LIMITED_TEXT = "Rate limited. Waiting before starting..."
+local PAUSED_TEXT = "Scan paused while you sell"
 local WAITING_TEXT = "Waiting for server response..."
 
 -- "Scanning... (1,180 of ~1,830 items)" (estimate from the last completed
@@ -100,8 +108,11 @@ local function UpdateButton()
     if not button then return end
     if scan then
         button:SetText("Stop Scan")
+        if paused then
+            status:SetText(scan.pages > 0 and (PAUSED_TEXT .. " " .. ProgressText(scan.items):gsub("^Scanning%.%.%. ", ""))
+                or (PAUSED_TEXT .. "..."))
         -- The waiting texts stay until the first page arrives.
-        if scan.pages > 0 then status:SetText(ProgressText(scan.items)) end
+        elseif scan.pages > 0 then status:SetText(ProgressText(scan.items)) end
     else
         button:SetText("Full Scan")
     end
@@ -200,7 +211,7 @@ local function ArmTimeout(s)
     s.token = (s.token or 0) + 1
     local token = s.token
     C_Timer.After(PAGE_TIMEOUT, function()
-        if scan == s and s.token == token then
+        if scan == s and s.token == token and not paused then
             Finish("timeout")
         end
     end)
@@ -212,6 +223,7 @@ local function RequestNextPage(s)
     s.waiting = true
     local function try()
         if scan ~= s then return end
+        if paused then s.waiting = false; return end -- Resume asks again
         if C_AuctionHouse.HasFullBrowseResults() then
             s.waiting = false
             Finish("done")
@@ -220,6 +232,7 @@ local function RequestNextPage(s)
         if C_AuctionHouse.IsThrottledMessageSystemReady() then
             s.waiting = false
             ArmTimeout(s)
+            s.inflight = true
             C_AuctionHouse.RequestMoreBrowseResults()
         else
             C_Timer.After(THROTTLE_POLL, try)
@@ -248,6 +261,8 @@ function FullScan.Start(auto)
     }
     local function send()
         if scan ~= s then return end
+        s.unsent = nil
+        if paused then s.unsent = send; return end -- Resume sends it
         if not C_AuctionHouse.IsThrottledMessageSystemReady() then
             if status then status:SetText(RATE_LIMITED_TEXT) end
             C_Timer.After(THROTTLE_POLL, send)
@@ -255,11 +270,37 @@ function FullScan.Start(auto)
         end
         if status then status:SetText(WAITING_TEXT) end
         ArmTimeout(s)
+        s.inflight = true
         ownQuery = true
         C_AuctionHouse.SendBrowseQuery(query)
         ownQuery = false
     end
     send()
+end
+
+-- Pauses (true) or resumes (false) a running scan; see the top. A page
+-- already asked for still arrives and counts.
+function FullScan.SetPaused(on)
+    on = on and true or false
+    if on == (paused or false) then return end
+    paused = on or nil
+    local s = scan
+    if s and paused then
+        s.token = (s.token or 0) + 1 -- no timeout while paused
+    elseif s then
+        if s.unsent then
+            s.unsent()
+        elseif s.inflight then
+            ArmTimeout(s) -- the page asked for before the pause
+        elseif s.pages > 0 then
+            RequestNextPage(s)
+        end
+    end
+    UpdateButton()
+end
+
+function FullScan.IsPaused()
+    return paused == true
 end
 
 ------------------------------------------------------------------------
@@ -271,6 +312,7 @@ ns:On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", function()
     local s = scan
     if not s then return end
     s.pages = 1
+    s.inflight = false
     s.items = #(C_AuctionHouse.GetBrowseResults() or {})
     UpdateButton()
     RequestNextPage(s)
@@ -281,6 +323,7 @@ ns:On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", function(added)
     local s = scan
     if not s then return end
     s.pages = s.pages + 1
+    s.inflight = false
     s.items = s.items + #(added or {})
     UpdateButton()
     RequestNextPage(s)
@@ -292,6 +335,7 @@ end)
 
 ns:On("AUCTION_HOUSE_CLOSED", function()
     if scan then Finish("closed") end
+    paused = nil
     autoVisit, autoStarted = false, false
     if status then status:SetText("") end -- refilled when it opens again
 end)
@@ -359,6 +403,7 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
         GameTooltip:SetText("Full Scan")
         GameTooltip:AddLine("Search the whole auction house and record the lowest price of every item.", 1, 1, 1, true)
         GameTooltip:AddLine("Keeps going if you open an item or change tabs. Stops if you search.", nil, nil, nil, true)
+        GameTooltip:AddLine("Pauses while an item is in the Sell form.", nil, nil, nil, true)
         GameTooltip:AddLine("The end message is printed in chat.", nil, nil, nil, true)
         GameTooltip:AddLine("An auto scan also starts when the auction house opens, 10 minutes or more after the last completed scan (/fah autoscan on|off).", nil, nil, nil, true)
         GameTooltip:Show()
@@ -382,6 +427,31 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
     status:SetJustifyH("LEFT")
     status:SetWordWrap(false)
 
+    -- Pause while a shown sell form holds an item (read only: GetItem).
+    local forms = {}
+    for _, name in ipairs({ "ItemSellFrame", "CommoditiesSellFrame" }) do
+        local form = frame[name]
+        if type(form) == "table" then forms[#forms + 1] = form end
+    end
+    local function CheckSelling()
+        local selling = false
+        for _, form in ipairs(forms) do
+            if form:IsShown() and type(form.GetItem) == "function" then
+                local ok, item = pcall(form.GetItem, form)
+                if ok and item ~= nil then selling = true end
+            end
+        end
+        FullScan.SetPaused(selling)
+    end
+    FullScan.CheckSelling = CheckSelling
+    for _, form in ipairs(forms) do
+        if type(form.SetItem) == "function" then
+            hooksecurefunc(form, "SetItem", CheckSelling)
+        end
+        form:HookScript("OnShow", CheckSelling)
+        form:HookScript("OnHide", CheckSelling)
+    end
+
     local function Refresh()
         local buyView = IsBuyView(frame)
         button:SetShown(not BarTaken())
@@ -392,5 +462,6 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
         end
     end
     hooksecurefunc(frame, "SetDisplayMode", Refresh)
+    hooksecurefunc(frame, "SetDisplayMode", CheckSelling)
     Refresh()
 end)

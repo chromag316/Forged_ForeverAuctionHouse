@@ -42,6 +42,9 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
   - It stops when the list is complete, when you click **Stop Scan** or start your
     own search, or when the auction house closes. It keeps going when you open an
     item or change tabs, and its progress shows in the bottom bar there too.
+  - It pauses while an item is in the Sell form ("Scan paused while you sell"), so
+    Blizzard's **Create Auction** button doesn't flicker while the scan asks the
+    server for pages, and goes on once the form is empty or you leave Sell.
   - A scan only gives the lowest price per item, not every auction. Forever's
     `ReplicateItems` ("get all") does nothing, so a paged search is the only way.
 - **Auto scan**: a scan also starts by itself shortly after the auction house opens

@@ -86,6 +86,15 @@ AuctionHouseFrameDisplayMode = { Buy = {}, ItemBuy = {} }
 local mode = AuctionHouseFrameDisplayMode.Buy
 AuctionHouseFrame = { IsShown = function() return true end, GetDisplayMode = function() return mode end,
   SetDisplayMode = function(self, m) mode = m end, GetFrameLevel = function() return 1 end }
+-- Blizzard's item sell form: SetItem/GetItem, shown with the Sell view
+local sellForm = { shown = false, hooks = {} }
+function sellForm:IsShown() return self.shown end
+function sellForm:GetItem() return self.item end
+function sellForm:SetItem(item) self.item = item end
+function sellForm:HookScript(n, fn) self.hooks[n] = fn end
+function sellForm:Show() self.shown = true; self.hooks.OnShow(self) end
+function sellForm:Hide() self.shown = false; self.hooks.OnHide(self) end
+AuctionHouseFrame.ItemSellFrame = sellForm
 
 local ns = {}
 for _, f in ipairs({"Core.lua", "History.lua", "FullScan.lua"}) do assert(loadfile(DIR .. "/" .. f))("Forged_ForeverAuctionHouse", ns) end
@@ -140,6 +149,37 @@ AuctionHouseFrame:SetDisplayMode({})
 eq(button.shown, true, "button shown on the addon's tabs")
 AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
 button.scripts.OnClick()
+-- 4b. an item in the sell form pauses the scan; it goes on when it's gone
+sent = {}
+button.scripts.OnClick(); serveFirst()
+eq(#sent, 2, "query and page 2 asked for")
+sellForm:Show()
+eq(ns.FullScan.IsPaused(), false, "an empty sell form doesn't pause")
+sellForm:SetItem({ bag = 0, slot = 1 })
+eq(ns.FullScan.IsPaused(), true, "item in the sell form pauses")
+serveMore() -- the page asked for before the pause still arrives
+eq(#sent, 2, "no new page while paused")
+tick(25)
+eq(ns.FullScan.IsScanning(), true, "no timeout while paused")
+sellForm:SetItem(nil)
+eq(ns.FullScan.IsPaused(), false, "empty form resumes")
+eq(sent[3], "more", "resumes asking for pages")
+eq(ns.FullScan.IsScanning(), true, "still scanning")
+sellForm:SetItem({ bag = 0, slot = 2 })
+eq(ns.FullScan.IsPaused(), true, "paused again")
+sellForm:Hide()
+eq(ns.FullScan.IsPaused(), false, "leaving the Sell view resumes")
+serveMore()
+eq(ns.FullScan.IsScanning(), false, "finished after the last page")
+-- a scan started while selling waits to send its query
+sent = {}
+sellForm:Show(); sellForm:SetItem({ bag = 0, slot = 3 })
+button.scripts.OnClick()
+eq(#sent, 0, "no query while paused")
+sellForm:SetItem(nil)
+eq(type(sent[1]), "table", "query sent once the form is empty")
+button.scripts.OnClick()
+sellForm:Hide()
 -- 5. timeout
 button.scripts.OnClick()
 tick(21)
