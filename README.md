@@ -261,7 +261,8 @@ tooltip is for a stack.
 
 ## Author
 
-Developed by Chromag316. Questions, bugs and ideas: chromag316@gmail.com.
+Developed by Chromag316. Questions, bugs and ideas: open an issue on
+[GitHub](https://github.com/chromag316/Forged_ForeverAuctionHouse/issues).
 
 ## License
 
