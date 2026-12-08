@@ -179,6 +179,7 @@ local OPTIONS = {
     { "mailbox", "mailbox", "items you bought waiting in the mailbox" },
     { "sell price", "align_sell_price", "show Blizzard's sell price as a Vendor: line" },
 }
+ns.TOOLTIP_OPTIONS = OPTIONS -- the settings page: { command word, setting, description }
 
 local function Status(on)
     return on and "|cff16ff16on|r" or "|cffff0000off|r"

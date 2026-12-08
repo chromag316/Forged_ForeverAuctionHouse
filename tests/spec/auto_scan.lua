@@ -292,7 +292,7 @@ io.write(fails == 0 and "ALL PASS (with status)\n" or (fails .. " FAILURES\n"))
 eq(lastOfType("CheckButton"), nil, "no checkbox")
 local function slash(arg) SlashCmdList.FORGEDFOREVERAH("autoscan " .. arg) end
 slash("")
-eq(printed[#printed]:match("Auto scan: on$") ~= nil, true, "shows the setting: " .. tostring(printed[#printed]))
+eq(printed[#printed]:match("Auto scan: on, every 10 minutes$") ~= nil, true, "shows the setting: " .. tostring(printed[#printed]))
 
 -- off stops a running auto scan and saves the setting
 ns.db.autoscan = true
@@ -319,4 +319,19 @@ fire("AUCTION_HOUSE_CLOSED")
 open(); ready_tick()
 eq(ns.FullScan.IsScanning(), true, "auto scan on the next open")
 fire("AUCTION_HOUSE_CLOSED")
+
+-- interval: /fah autoscan <minutes>, one of 5/10/15
+eq(ns.FullScan.Interval(), 10, "10 minutes by default")
+slash("15")
+eq(ns.db.autoscan_interval, 15, "interval saved")
+eq(printed[#printed]:match("every 15 minutes$") ~= nil, true, "interval shown: " .. tostring(printed[#printed]))
+slash("30")
+eq(ns.db.autoscan_interval, 15, "30 isn't a choice")
+eq(printed[#printed]:match("5, 10, 15 minutes$") ~= nil, true, "choices listed: " .. tostring(printed[#printed]))
+local last = ns.db.scan_finished[ns.RealmFactionKey()]
+eq(ns.FullScan.AutoScanDue(last + 14 * 60), false, "not due at 14 minutes")
+eq(ns.FullScan.AutoScanDue(last + 15 * 60), true, "due at 15 minutes")
+ns.db.autoscan_interval = 12
+eq(ns.FullScan.Interval(), 10, "an unknown saved value counts as 10")
+ns.db.autoscan_interval = 10
 io.write(fails == 0 and "ALL PASS (autoscan command)\n" or (fails .. " FAILURES\n"))

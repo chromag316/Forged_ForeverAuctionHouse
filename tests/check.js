@@ -39,6 +39,7 @@ const WOW = `
   GetInboxInvoiceInfo ATTACHMENTS_MAX_RECEIVE AUCTION_EXPIRED_MAIL_SUBJECT AUCTION_REMOVED_MAIL_SUBJECT
   SlashCmdList TooltipDataProcessor UnitFactionGroup geterrorhandler hooksecurefunc
   issecretvalue AUCTION_WON_MAIL_SUBJECT
+  Settings InterfaceOptions_AddCategory InterfaceOptionsFrame_OpenToCategory
 `;
 
 const known = new Set((LUA + WOW).split(/\s+/).filter(Boolean));

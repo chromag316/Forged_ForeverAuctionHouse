@@ -25,3 +25,4 @@ MarketTab.lua
 Ledger.lua
 LedgerTab.lua
 Transit.lua
+Settings.lua

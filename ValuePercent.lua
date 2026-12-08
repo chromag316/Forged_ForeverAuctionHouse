@@ -237,6 +237,12 @@ local function RefreshAll()
     end
 end
 
+-- The settings page's checkbox and /fah percent.
+function ns.SetPercentShown(on)
+    ns.db.percent = on and true or false
+    RefreshAll()
+end
+
 -- /fah percent debug: what the hook sees in the browse results list.
 local function Debug()
     local frame = AuctionHouseFrame
@@ -291,7 +297,6 @@ ns:RegisterCommand("percent", "[column|debug] - toggle % of market value in the 
         ns.PercentColumn.Toggle()
         return
     end
-    ns.db.percent = not ns.db.percent
+    ns.SetPercentShown(not ns.db.percent)
     ns:Print("% of market value in the auction lists: " .. (ns.db.percent and "|cff16ff16on|r" or "|cffff0000off|r"))
-    RefreshAll()
 end)

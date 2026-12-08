@@ -48,11 +48,14 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
   - A scan only gives the lowest price per item, not every auction. Forever's
     `ReplicateItems` ("get all") does nothing, so a paged search is the only way.
 - **Auto scan**: a scan also starts by itself shortly after the auction house opens
-  on the Buy page, if the last completed scan finished at least 10 minutes ago, and
-  keeps going if you open an item or change tabs. Your own search,
-  Stop, a server error or timeout, or one completed auto scan end auto scanning until
-  you open the auction house again. `/fah autoscan on` or `off` turns it on or off
-  (on by default, saved); turning it off also stops a running auto scan.
+  on the Buy page, if the last completed scan finished at least the interval ago
+  (5, 10 or 15 minutes; 10 by default), and keeps going if you open an item or
+  change tabs. Your own search, Stop, a server error or timeout, or one completed
+  auto scan end auto scanning until you open the auction house again. Turn it on or
+  off and pick the interval on the settings page, or with `/fah autoscan on`, `off`
+  or `/fah autoscan 15` (on by default, saved); turning it off also stops a running
+  auto scan. There's no 15-minute wait as for retail's "get all" scan: Forever
+  doesn't have that one, and a paged search can run at any time.
 - **% of market value**: every price in the auction house lists also shows its
   percentage of the item's market value, colored as in aux: blue under 50%, green
   under 80%, yellow under 110%, orange under 135%, red above. Nothing is shown for
@@ -215,6 +218,18 @@ tooltip is for a stack.
 - `/fah tooltip` lists the lines with their on/off state; `/fah tooltip <line>`
   toggles one (`sell price` for the Vendor relabel, `market`, `daily`, `vendor buy`,
   `mailbox`).
+
+## Settings
+
+Esc > Options > AddOns > **Forged Forever Auction House** (or `/fah settings`), in
+Blizzard's own checkboxes:
+- **Scanning**: auto scan on or off, and its interval (5, 10 or 15 minutes,
+  greyed out while auto scan is off).
+- **Auction lists**: the % of market value, and the experimental sortable % column
+  (needs `/reload`).
+- **Item tooltips**: each of the tooltip lines above.
+
+The `/fah` commands change the same settings, and the page shows them when opened.
 
 ## Market data
 

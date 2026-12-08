@@ -35,7 +35,8 @@ local _, ns = ...
 --   A scan starts by itself shortly after the auction house opens on the Buy
 --   view (after Blizzard's own favorites request), if the last completed
 --   scan on this realm and faction (auto or Full Scan) finished at least
---   AUTO_INTERVAL ago. If you leave the Buy view
+--   the interval ago (ns.db.autoscan_interval minutes: 5, 10 or 15;
+--   /fah autoscan <minutes> or the settings page). If you leave the Buy view
 --   before it starts, it starts when you're back. Your own search, Stop, a
 --   server error or timeout, or one completed auto scan end auto scanning
 --   until the auction house is opened again.
@@ -47,10 +48,14 @@ local THROTTLE_POLL = 0.25 -- seconds between "is the server ready?" checks
 local PAGE_TIMEOUT = 20    -- seconds to wait for a page before giving up
 
 local AUTO_START_DELAY = 0.5 -- seconds after opening the auction house
-local AUTO_INTERVAL = 10 * 60 -- an auto scan only this long after the last completed scan
-FullScan.AUTO_INTERVAL = AUTO_INTERVAL
+-- An auto scan only this many minutes after the last completed scan. No
+-- 15-minute "get all" cooldown applies: that's ReplicateItems, which does
+-- nothing on Forever; a paged browse search can run any time.
+FullScan.INTERVALS = { 5, 10, 15 }
+local DEFAULT_INTERVAL = 10
 
 ns.DEFAULTS.autoscan = true
+ns.DEFAULTS.autoscan_interval = DEFAULT_INTERVAL
 -- Item count of the last completed scan per realm/faction, used as the
 -- progress estimate (the server doesn't say how many items a search returns).
 ns.DEFAULTS.scan_estimate = {}
@@ -195,10 +200,43 @@ function FullScan.SetAutoScan(on)
     end
 end
 
-ns:RegisterCommand("autoscan", "[on|off] - scan automatically when the auction house opens", function(args)
+-- Minutes between auto scans (one of INTERVALS).
+function FullScan.Interval()
+    local minutes = ns.db and tonumber(ns.db.autoscan_interval)
+    for _, m in ipairs(FullScan.INTERVALS) do
+        if m == minutes then return m end
+    end
+    return DEFAULT_INTERVAL
+end
+
+-- Returns true if `minutes` is one of INTERVALS (and stores it).
+function FullScan.SetInterval(minutes)
+    minutes = tonumber(minutes)
+    for _, m in ipairs(FullScan.INTERVALS) do
+        if m == minutes then
+            ns.db.autoscan_interval = m
+            return true
+        end
+    end
+    return false
+end
+
+local function IntervalList()
+    local parts = {}
+    for _, m in ipairs(FullScan.INTERVALS) do parts[#parts + 1] = tostring(m) end
+    return table.concat(parts, ", ")
+end
+
+ns:RegisterCommand("autoscan", "[on|off|<minutes>] - scan automatically when the auction house opens", function(args)
     local arg = args:lower()
-    if arg == "on" or arg == "off" then FullScan.SetAutoScan(arg == "on") end
+    if arg == "on" or arg == "off" then
+        FullScan.SetAutoScan(arg == "on")
+    elseif arg:match("^%d+$") and not FullScan.SetInterval(arg) then
+        ns:Print("Auto scan interval: " .. IntervalList() .. " minutes")
+        return
+    end
     ns:Print("Auto scan: " .. (ns.db.autoscan and "on" or "off")
+        .. ", every " .. FullScan.Interval() .. " minutes"
         .. (arg == "on" and " (from the next time you open the auction house)" or ""))
 end)
 
@@ -378,10 +416,10 @@ local function ScheduleAutoScan()
 end
 FullScan.TryAutoScan = TryAutoScan
 
--- Whether an auto scan is due: none completed yet, or AUTO_INTERVAL passed.
+-- Whether an auto scan is due: none completed yet, or the interval passed.
 function FullScan.AutoScanDue(now)
     local last = ns.db.scan_finished[EstimateKey()]
-    return not last or (now or time()) - last >= AUTO_INTERVAL
+    return not last or (now or time()) - last >= FullScan.Interval() * 60
 end
 
 ns:On("AUCTION_HOUSE_SHOW", function()
@@ -405,7 +443,11 @@ ns:Listen("AUCTION_UI_LOADED", function(frame)
         GameTooltip:AddLine("Keeps going if you open an item or change tabs. Stops if you search.", nil, nil, nil, true)
         GameTooltip:AddLine("Pauses while an item is in the Sell form.", nil, nil, nil, true)
         GameTooltip:AddLine("The end message is printed in chat.", nil, nil, nil, true)
-        GameTooltip:AddLine("An auto scan also starts when the auction house opens, 10 minutes or more after the last completed scan (/fah autoscan on|off).", nil, nil, nil, true)
+        if ns.db.autoscan then
+            GameTooltip:AddLine(("An auto scan also starts when the auction house opens, %d minutes or more after the last completed scan (Options > AddOns, or /fah autoscan)."):format(FullScan.Interval()), nil, nil, nil, true)
+        else
+            GameTooltip:AddLine("Auto scan is off (Options > AddOns, or /fah autoscan on).", nil, nil, nil, true)
+        end
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)

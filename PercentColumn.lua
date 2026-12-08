@@ -195,12 +195,17 @@ end)
 -- /fah percent column
 ------------------------------------------------------------------------
 
-function PercentColumn.Toggle()
-    ns.db.percent_column = not ns.db.percent_column
+-- On or off (the settings page's checkbox; Toggle for /fah percent column).
+function PercentColumn.SetEnabled(on)
+    ns.db.percent_column = on and true or false
     ns:Print("% column in the browse results (experimental): "
         .. (ns.db.percent_column and "|cff16ff16on|r" or "|cffff0000off|r")
         .. ". Takes effect after /reload.")
     if ns.db.percent_column then
         ns:Print("If buying shows \"Interface action failed because of an AddOn\", turn it off again.")
     end
+end
+
+function PercentColumn.Toggle()
+    PercentColumn.SetEnabled(not ns.db.percent_column)
 end
