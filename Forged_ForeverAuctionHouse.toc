@@ -2,7 +2,7 @@
 ## Title: |cfff07d30Forged|r Forever Auction House
 ## Notes: Adds features from Forged Auction House (aux) to Blizzard's auction house window.
 ## Author: Chromag
-## Version: 1.2.0
+## Version: 1.3.0
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01
 ## SavedVariables: ForgedForeverAuctionHouseDB
 
