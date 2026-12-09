@@ -209,7 +209,8 @@ local function CacheAuctions(itemKey)
     for i = 1, C_AuctionHouse.GetNumItemSearchResults(itemKey) do
         local r = C_AuctionHouse.GetItemSearchResultInfo(itemKey, i)
         if r and r.auctionID then
-            auctions[r.auctionID] = { key = key, qty = math.max(1, r.quantity or 1), link = r.itemLink }
+            -- A buyout buys one item; quantity is how many are listed at that price.
+            auctions[r.auctionID] = { key = key, qty = 1, link = r.itemLink }
         end
     end
 end

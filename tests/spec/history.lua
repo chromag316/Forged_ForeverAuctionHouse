@@ -12,7 +12,7 @@ GetRealmName = function() return "Realm" end
 UnitFactionGroup = function() return "Alliance" end
 C_AddOns = { IsAddOnLoaded = function() return false end }
 local commodity = { {unitPrice = 300}, {unitPrice = 250}, {unitPrice = 400} }
-local items = { {buyoutAmount = 1000, quantity = 1}, {buyoutAmount = nil, quantity = 1}, {buyoutAmount = 1800, quantity = 2} }
+local items = { {buyoutAmount = 1000, quantity = 1}, {buyoutAmount = nil, quantity = 1}, {buyoutAmount = 900, quantity = 2} }
 C_AuctionHouse = {
   GetBrowseResults = function() return { {itemKey = {itemID = 2589, itemSuffix = 0}, minPrice = 120}, {itemKey = {itemID = 15210, itemSuffix = 1182}, minPrice = 50000} } end,
   GetNumCommoditySearchResults = function() return #commodity end,
@@ -43,7 +43,7 @@ eq(H.Today("2589:0"), 100, "added page lowers min")
 fire("COMMODITY_SEARCH_RESULTS_UPDATED", 2770)
 eq(H.Today("2770:0"), 250, "commodity lowest")
 fire("ITEM_SEARCH_RESULTS_UPDATED", {itemID = 15210, itemSuffix = 1182})
-eq(H.Today("15210:1182"), 900, "item unit price from 1800/2")
+eq(H.Today("15210:1182"), 900, "item buyout is per item, not divided by quantity")
 eq(H.Value("2770:0"), 250, "value = today without points")
 
 now = now + 86400 * 1.5

@@ -195,7 +195,7 @@ local function OnItem(itemKey)
         local r = C_AuctionHouse.GetItemSearchResultInfo(itemKey, i)
         if r and r.buyoutAmount and r.buyoutAmount > 0 then
             local quantity = math.max(1, r.quantity or 1)
-            entries[#entries + 1] = { math.ceil(r.buyoutAmount / quantity), quantity,
+            entries[#entries + 1] = { r.buyoutAmount, quantity, -- buyout is per item
                                       own = r.containsOwnerItem and quantity or 0,
                                       owners = r.owners, ownersTotal = r.totalNumberOfOwners }
         end

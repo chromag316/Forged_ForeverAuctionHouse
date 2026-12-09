@@ -127,7 +127,8 @@ local function ItemRow(row, rowData)
     if not rowData.itemKey or not rowData.buyoutAmount then return Hide(row) end
     local cell = FindCell(row, AuctionHouseTableCellBuyoutMixin)
     if not cell then return Hide(row) end
-    local unitPrice = rowData.buyoutAmount / math.max(1, rowData.quantity or 1)
+    -- buyoutAmount is per item; quantity is how many are listed at that price.
+    local unitPrice = rowData.buyoutAmount
     local label = GetLabel(row)
     PlaceAfterPrice(row, label, cell)
     label:SetText(PercentText(unitPrice, History.Value(History.KeyFromItemKey(rowData.itemKey))))

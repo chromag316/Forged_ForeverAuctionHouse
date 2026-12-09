@@ -246,7 +246,7 @@ local function FromItemSearch(itemKey)
     for i = 1, C_AuctionHouse.GetNumItemSearchResults(itemKey) do
         local result = C_AuctionHouse.GetItemSearchResultInfo(itemKey, i)
         if result and result.buyoutAmount and result.buyoutAmount > 0 then
-            local each = math.ceil(result.buyoutAmount / math.max(1, result.quantity or 1))
+            local each = result.buyoutAmount -- per item; quantity is how many at that price
             if not lowest or each < lowest then lowest = each end
         end
     end

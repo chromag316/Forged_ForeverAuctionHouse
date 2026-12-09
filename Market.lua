@@ -174,7 +174,7 @@ local function CheckItem(itemKey)
     for i = 1, C_AuctionHouse.GetNumItemSearchResults(itemKey) do
         local r = C_AuctionHouse.GetItemSearchResultInfo(itemKey, i)
         if r and r.buyoutAmount and r.buyoutAmount > 0 then
-            local unit = math.ceil(r.buyoutAmount / math.max(1, r.quantity or 1))
+            local unit = r.buyoutAmount -- per item; quantity is how many at that price
             if not lowest or unit < lowest then lowest = unit end
         end
     end

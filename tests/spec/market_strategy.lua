@@ -179,9 +179,9 @@ fire("COMMODITY_SEARCH_RESULTS_UPDATED", 100)
 eq(M.Stats("100:0").price, 15, "empty partial results ignored")
 full = true
 -- price above vendor via item search: per-unit buyout
-itemRes = { { buyoutAmount = 1000, quantity = 2 } }
+itemRes = { { buyoutAmount = 500, quantity = 2 } }
 fire("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 200, itemLevel = 0 })
-eq(M.Stats("200:0").price, 500, "item search unit price")
+eq(M.Stats("200:0").price, 500, "item search buyout is per item")
 -- next scan clears the check
 now = now + 60; scan({ { 100, 12, 30 }, { 200, 100, 3 } }, "user")
 eq(M.Stats("100:0").checked, nil, "scan clears checked price"); eq(M.Stats("100:0").price, 12, "scan price again")
