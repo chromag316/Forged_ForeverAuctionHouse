@@ -22,6 +22,8 @@ local function newFrame(ftype, template)
   function f:SetChecked(v) self.checked = v and true or false end
   function f:GetChecked() return self.checked end
   function f:SetEnabled(v) self.enabled = v and true or false end
+  function f:Hide() self.shown = false end
+  function f:Show() self.shown = true end
   function f:CreateFontString() local fs = newFrame("FontString"); created[#created + 1] = fs; return fs end
   return f
 end
@@ -136,6 +138,12 @@ ns.db.autoscan_interval = 5
 page.panel.scripts.OnShow()
 eq(value.checked, false, "page reads the settings on show")
 eq(radios[1].checked, true, "5 min selected after a command")
+
+-- the Options window refreshes the page through OnRefresh too
+ns.db.tooltip.value = true
+page.panel.OnRefresh()
+eq(value.checked, true, "OnRefresh reads the settings")
+eq(page.panel.shown, false, "panel starts hidden until the Options window shows it")
 
 -- /fah settings opens it
 SlashCmdList.FORGEDFOREVERAH("settings")
