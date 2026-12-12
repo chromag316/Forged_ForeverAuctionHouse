@@ -10,7 +10,8 @@ Copy the `Forged_ForeverAuctionHouse` folder to
 `World of Warcraft\_forever_\Interface\AddOns\`. Restart the client (a new addon
 folder needs a full restart) and enable the addon at character select.
 
-Commands start with `/fah` (`/fah` alone lists them).
+Settings are in Esc > Options > AddOns > **Forever Auction House** (see
+[Settings](#settings)). Commands start with `/fah` (`/fah` alone lists them).
 
 ## Pages
 
@@ -59,18 +60,20 @@ Bags**, **Market** and **Ledger**, and adds to Blizzard's Buy and Sell pages.
 - **% of market value**: every price in the auction house lists also shows its
   percentage of the item's market value, colored as in aux: blue under 50%, green
   under 80%, yellow under 110%, orange under 135%, red above. Nothing is shown for
-  items without a market value yet. `/fah percent` turns it on or off.
+  items without a market value yet. Turn it on or off on the settings page or with
+  `/fah percent`.
   - Browse results: the lowest price, in the left part of the Price column.
   - Commodity auctions: right after the unit price, right-aligned so the numbers line
-    up. Item auctions: right after the buyout per item.
-- **Experimental: sortable % column.** `/fah percent column` (then `/reload`) moves
-  the % into its own column (header "%") right after Price in the browse results,
-  as in the screenshot. Click its header to sort by % (low to high, high to low, back
-  to the server's order). Pages that arrive later are sorted in; a new search or a
-  click on one of Blizzard's headers ends the % sort. Off by default: it writes into
-  Blizzard's own table and results, which can make the client block buying
-  ("Interface action failed because of an AddOn"). If buying fails, turn it off again
-  with `/fah percent column` and `/reload`.
+    up. Item auctions: right after the buyout, which is the price of one item (the
+    quantity beside it is how many are listed at that price).
+- **Experimental: sortable % column.** The settings page or `/fah percent column`
+  (then `/reload`) moves the % into its own column (header "%") right after Price in
+  the browse results, as in the screenshot. Click its header to sort by % (low to
+  high, high to low, back to the server's order). Pages that arrive later are sorted
+  in; a new search or a click on one of Blizzard's headers ends the % sort. Off by
+  default: it writes into Blizzard's own table and results, which can make the client
+  block buying ("Interface action failed because of an AddOn"). If buying fails, turn
+  it off again (settings page or `/fah percent column`) and `/reload`.
 
 ### Sell page
 
@@ -215,9 +218,9 @@ tooltip is for a stack.
   in parentheses ("3 (+2 on other characters)"). A purchase counts at once; when you
   open the mailbox the "Auction won" mails take over, and taking the item clears it.
   A purchase never seen in the mailbox is dropped after an hour.
-- `/fah tooltip` lists the lines with their on/off state; `/fah tooltip <line>`
-  toggles one (`sell price` for the Vendor relabel, `market`, `daily`, `vendor buy`,
-  `mailbox`).
+- Turn each line on or off on the settings page. `/fah tooltip` lists the lines with
+  their on/off state; `/fah tooltip <line>` toggles one (`sell price` for the Vendor
+  relabel, `market`, `daily`, `vendor buy`, `mailbox`).
 
 ## Settings
 
