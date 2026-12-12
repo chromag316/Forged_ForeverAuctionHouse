@@ -221,7 +221,7 @@ tooltip is for a stack.
 
 ## Settings
 
-Esc > Options > AddOns > **Forged Forever Auction House** (or `/fah settings`), in
+Esc > Options > AddOns > **Forever Auction House** (or `/fah settings`), in
 Blizzard's own checkboxes:
 - **Scanning**: auto scan on or off, and its interval (5, 10 or 15 minutes,
   greyed out while auto scan is off).

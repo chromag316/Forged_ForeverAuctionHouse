@@ -75,7 +75,7 @@ fire("ADDON_LOADED", "Forged_ForeverAuctionHouse")
 eq(registered, nil, "not registered before login")
 fire("PLAYER_LOGIN")
 eq(registered ~= nil, true, "registered in Options > AddOns")
-eq(registered.name, "|cfff07d30Forged|r Forever Auction House", "category name")
+eq(registered.name, "Forever Auction House", "category name")
 local page = ns.SettingsPage
 eq(registered.frame, page.panel, "our panel")
 
