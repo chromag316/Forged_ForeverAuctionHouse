@@ -5,7 +5,7 @@ local _, ns = ...
 -- templates only. The /fah commands change the same settings; the page reads
 -- them again each time it's shown.
 
-local TITLE = "|cfff07d30Forged|r Forever Auction House"
+local TITLE = "Forever Auction House"   -- Options > AddOns list and page header
 local LEFT = 16     -- page margin
 local INDENT = 24   -- rows that depend on the switch above them
 local ROW = 26      -- checkbox row height
